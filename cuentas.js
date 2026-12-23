@@ -1,0 +1,120 @@
+// Cuentas de casa: entender gastos escritos, detectar repetidos, gastos fijos y consejos de ahorro. Sin dependencias.
+import { CATS, norm, PROD, TIENDAS, hay } from './leer.js';
+
+/** Palabras del día a día → categoría (posición en CATS). */
+const DIARIO = [
+  ['alquiler|hipoteca|comunidad|ibi', 19], ['netflix|spotify|hbo|disney|prime|icloud|youtube|dazn|movistar plus|suscripcion|google one|chatgpt|filmin', 20],
+  ['peluqueria|peluquero|barberia|barbero|champu|colonia|perfume|crema|perfumeria|druni|primor|unas', 21],
+  ['cafe|cafes|cafeteria|desayuno|merienda|cana|canas|cerveza|cervezas|bar|copas|tapas|cena|comida fuera|menu|restaurante|pizza|hamburguesa|kebab|sushi|glovo|just eat|uber eats|helado|vermut', 9],
+  ['compra|supermercado|super|pan|panaderia|fruta|fruteria|carne|carniceria|pescado|pescaderia|leche|huevos|agua|mercado|verdura', 2],
+  ['metro|bus|autobus|abono|taxi|uber|cabify|tren|parking|aparcamiento|peaje|multa|itv|taller|coche|bici|billete', 7], ['gasoil|repostar|gasofa', 8],
+  ['luz|gas|internet|movil|telefono|wifi|electricidad|recibo', 15], ['seguro|impuesto|impuestos|gestoria|renta|tasas', 16],
+  ['medico|dentista|medicinas|medicamentos|ibuprofeno|fisio|psicologo|optica|paracetamol', 6], ['ropa|calcetines|zapatos|falda|pijama|calzoncillos|bragas', 3],
+  ['cine|teatro|concierto|entradas|museo|hotel|viaje|vuelo|avion|airbnb|booking|loteria|videojuego|juego|excursion', 12], ['regalo|regalos|juguete|juguetes|cumple|cumpleanos|flores', 13],
+  ['gimnasio|gym|padel|futbol|piscina|carrera|dorsal', 10], ['libro|libros|cuadernos?|boligrafos|fotocopias|curso|academia|clases', 11], ['veterinario|perro|gato', 14],
+  ['mueble|muebles|sabanas|toallas|decoracion|limpieza|detergente|bombillas?', 4], ['fontanero|electricista|cerrajero|reparacion|arreglo|tintoreria', 17], ['ferreteria|tornillos|plantas', 5],
+];
+const p2 = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const de = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const mas = (s, n) => { const d = de(s); d.setDate(d.getDate() + n); return iso(d); };
+export const separa = (a, b) => Math.round(Math.abs(de(a) - de(b)) / 864e5);
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'], SEM = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+const r2 = n => Math.round(n * 100) / 100;
+
+/** Categoría de un concepto: primero como lo guardaste otras veces; después, por palabras. */
+export function categoria(texto, previos = []) {
+  const t = norm(texto), ya = previos.find(p => p.categoria !== 'Otros' && norm(p.producto) === t);
+  if (ya) return { cat: ya.categoria, seguro: true };
+  const pr = PROD.find(p => hay(t, p[0]));
+  if (pr) return { cat: CATS[pr[2]], garantia: pr[3], seguro: true };
+  const di = DIARIO.find(d => hay(t, d[0])), ti = TIENDAS.find(x => hay(t, x[0]));
+  if (ti && ti[2] !== 18) return { cat: CATS[ti[2]], tienda: ti[1], seguro: true };
+  if (di) return { cat: CATS[di[1]], tienda: ti?.[1], seguro: true };
+  return { cat: 'Otros', tienda: ti?.[1], seguro: false };
+}
+
+/** «Mercadona 45,30 ayer» → gasto. Devuelve null si no hay importe. */
+export function leerGasto(linea, hoy, previos = []) {
+  let s = ' ' + String(linea).replace(/\s+/g, ' ').trim() + ' ', fecha = hoy;
+  const sin = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+  const quita = (re, fn) => { const m = re.exec(sin(s)); if (!m) return false; const f = fn(m); if (!f) return false; fecha = f; s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return true; };
+  const dia = (d, m, y) => { const a = y ? (+y < 100 ? 2000 + +y : +y) : +hoy.slice(0, 4), f = new Date(a, m - 1, +d); if (f.getMonth() !== m - 1 || f.getDate() !== +d) return ''; if (iso(f) > hoy) { if (y) return ''; f.setFullYear(a - 1); } return iso(f); };
+  quita(/(?<![\d,.])(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{4}|\d{2}))?(?![\d,.]*\d)/, m => dia(m[1], +m[2], m[3]))
+    || quita(/ (?:el )?(\d{1,2}) (?:de )?(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)(?:ero|rero|zo|il|o|io|osto|tiembre|ubre|iembre)?(?: (?:de |del )?(20\d\d))?(?= )/, m => dia(m[1], MES.indexOf(m[2]) + 1, m[3]))
+    || quita(/ (anteayer|antes de ayer|ayer|hoy)(?= )/, m => mas(hoy, m[1] === 'hoy' ? 0 : m[1] === 'ayer' ? -1 : -2))
+    || quita(/ (?:el )?(domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?(?= )/, m => mas(hoy, -(((de(hoy).getDay() - SEM.indexOf(m[1]) + 7) % 7) || 7)));
+  const N = [...s.matchAll(/(?<![\d.,\p{L}])(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,'](\d{1,2}))?(?![\d.,']*\d|\p{L})\s*(€|euros?(?!\p{L})|eur(?!\p{L}))?/giu)];
+  const n = N.findLast(m => m[3]) || N.findLast(m => m[2]) || N.at(-1);
+  if (!n) return null;
+  const total = +(n[1].replace(/\./g, '') + '.' + (n[2] || 0));
+  if (!(total > 0)) return null;
+  s = (s.slice(0, n.index) + ' ' + s.slice(n.index + n[0].length)).replace(/[€:;=]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, '');
+  for (let a; a !== s;) { a = s; s = s.replace(/^(en|de|del|el|la|por|he gastado|gasté|gaste|pagué|pague)\s+/i, '').replace(/\s+(en|de|por|a|el)$/i, ''); }
+  const producto = s ? s[0].toUpperCase() + s.slice(1, 80) : 'Gasto', c = categoria(producto, previos);
+  return { producto, fecha, total, categoria: c.cat, tienda: c.tienda || '', garantia: c.garantia || 0, claro: c.seguro };
+}
+/** Varias líneas, «;» o comas con espacio («café 1,80, pan 2»). Devuelve también lo que no tiene importe. */
+export function leerGastos(texto, hoy, previos) {
+  const partes = String(texto).split(/\n|;/).flatMap(l => { const p = l.split(/,\s+/); return p.length > 1 && p.every(x => leerGasto(x, hoy)) ? p : [l]; }).map(l => l.trim()).filter(Boolean);
+  const gastos = [], sin = [];
+  for (const l of partes) { const g = leerGasto(l, hoy, previos); g ? gastos.push(g) : sin.push(l); }
+  return { gastos, sin };
+}
+
+/** ¿Es el mismo gasto? Mismo importe, como mucho 2 días de diferencia y algo en común. */
+export function esMismo(a, b) {
+  if (a.total == null || a.total !== b.total || (a.moneda || 'EUR') !== (b.moneda || 'EUR') || separa(a.fecha, b.fecha) > 2) return false;
+  if (a.categoria === b.categoria && a.categoria !== 'Otros') return true;
+  const pal = x => norm([x.producto, x.tienda].join(' ')).split(/[^a-z0-9]+/).filter(w => w.length > 3), B = pal(b);
+  return pal(a).some(w => B.includes(w));
+}
+/** Marca en una lista nueva los que ya existen; cada gasto guardado tapa como mucho a uno. */
+export function yaEstan(nuevos, guardados) {
+  const libres = [...guardados];
+  return nuevos.map(n => { const c = libres.filter(g => esMismo(n, g)).sort((a, b) => separa(a.fecha, n.fecha) - separa(b.fecha, n.fecha))[0]; if (c) libres.splice(libres.indexOf(c), 1); return c || null; });
+}
+
+const enMes = (ym, dia) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${p2(Math.min(dia, new Date(y, m, 0).getDate()))}`; };
+const sigue = ym => { const [y, m] = ym.split('-').map(Number); return iso(new Date(y, m, 1)).slice(0, 7); };
+/** Gastos fijos que ya toca apuntar. El identificador sale del mes: dos móviles no lo apuntan dos veces. */
+export function fijosQueTocan(tickets, saltados, hoy) {
+  const ids = new Set([...tickets.map(t => t.id), ...(saltados || [])]), out = [];
+  for (const t of tickets) {
+    if (!t.fijo || !t.fijoDesde) continue;
+    for (let ym = sigue(t.fijoDesde), i = 0; i < 60; ym = sigue(ym), i++) {
+      const fecha = enMes(ym, +t.fecha.slice(8)), id = `${t.id}-${ym}`;
+      if (fecha > hoy) break;
+      if (!ids.has(id)) out.push({ ...t, id, de: t.id, fecha, fijo: false, fijoDesde: '', archivos: [], carpeta: '', articulos: [], numero: '', garantia: 0, devolucion: '', origen: 'fijo', creado: fecha + 'T12:00:00.000Z' });
+    }
+  }
+  return out;
+}
+/** Lo que aún se cobrará este mes de los gastos fijos. */
+export const fijosPendientes = (tickets, hoy) => r2(tickets.reduce((s, t) => { const ym = hoy.slice(0, 7); return s + (t.fijo && t.fijoDesde < ym && (t.moneda || 'EUR') === 'EUR' && enMes(ym, +t.fecha.slice(8)) > hoy ? t.total || 0 : 0); }, 0));
+
+const eur = n => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const NECESARIO = new Set(['Alimentación', 'Farmacia y salud', 'Vivienda', 'Suministros y recibos', 'Seguros e impuestos', 'Gasolina', 'Coche y transporte', 'Reparaciones y servicios', 'Electrodomésticos', 'Otros']);
+export const porCategoria = l => { const o = {}; for (const t of l) o[t.categoria] = r2((o[t.categoria] || 0) + t.total); return o; };
+/** Gastos en euros de un mes; con «hasta», solo hasta ese día (para comparar meses a medias). */
+export const delMes = (T, ym, hasta = 31) => T.filter(t => t.total != null && (t.moneda || 'EUR') === 'EUR' && t.fecha.startsWith(ym) && +t.fecha.slice(8) <= hasta);
+/** Media por categoría de los (hasta 3) meses anteriores con gastos, al mismo día del mes. */
+export function habitual(T, ym, hoy) {
+  const hasta = hoy.startsWith(ym) ? +hoy.slice(8) : 31, meses = [];
+  let [y, m] = ym.split('-').map(Number);
+  for (let i = 0; i < 3; i++) { if (!--m) { m = 12; y--; } const k = `${y}-${p2(m)}`; if (delMes(T, k).length >= 3) meses.push(porCategoria(delMes(T, k, hasta))); }
+  if (!meses.length) return null;
+  const o = {}; for (const x of meses) for (const c in x) o[c] = (o[c] || 0) + x[c] / meses.length;
+  return o;
+}
+/** Consejos sacados solo de los números, del más al menos importante (máximo 4). */
+export function consejos(T, ym, hoy) {
+  const l = delMes(T, ym), c = porCategoria(l), h = habitual(T, ym, hoy), tot = l.reduce((s, t) => s + t.total, 0), out = [], ahora = hoy.startsWith(ym);
+  if (h) for (const k in c) { const d = c[k] - h[k]; if (h[k] && k !== 'Vivienda' && k !== 'Suscripciones' && d >= 15 && c[k] > h[k] * 1.2) out.push({ peso: d, cat: k, txt: `${eur(d)} más de lo habitual${ahora ? ' a estas alturas del mes' : ''}. Lo normal son ${eur(h[k])} y este mes son ${eur(c[k])}.` }); }
+  const mini = {}; for (const t of l) if (t.total <= 10 && !NECESARIO.has(t.categoria) && t.categoria !== 'Suscripciones') (mini[t.categoria] ??= []).push(t.total);
+  for (const k in mini) if (mini[k].length >= 5) { const s = mini[k].reduce((a, b) => a + b, 0); out.push({ peso: s / 2, cat: k, txt: `${mini[k].length} gastos pequeños suman ${eur(s)}. Con la mitad ahorrarías unos ${eur(s / 2)} al mes.` }); }
+  const sus = l.filter(t => t.categoria === 'Suscripciones'), ss = sus.reduce((s, t) => s + t.total, 0);
+  if (sus.length) out.push({ peso: ss / 2, cat: 'Suscripciones', txt: `${sus.length === 1 ? 'Una suscripción' : sus.length + ' suscripciones'} por ${eur(ss)}. Si son mensuales, son ${eur(ss * 12)} al año. ¿La${sus.length > 1 ? 's' : ''} usas?` });
+  const top = Object.entries(c).filter(x => !NECESARIO.has(x[0]) && x[0] !== 'Suscripciones').sort((a, b) => b[1] - a[1])[0];
+  if (top && l.length >= 5 && top[1] >= 30 && top[1] / tot >= .1 && !out.some(o => o.cat === top[0])) out.push({ peso: top[1] * .2, cat: top[0], txt: `Es donde más gastas de lo que no es imprescindible: ${eur(top[1])}. Bajar un 20 % son ${eur(top[1] * .2)}.` });
+  return out.sort((a, b) => b.peso - a.peso).slice(0, 4);
+}

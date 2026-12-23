@@ -1,9 +1,9 @@
 // Entiende el texto de un ticket con reglas (cuando no hay clave de Gemini). Sin dependencias.
-export const CATS = ['Electrodomésticos', 'Tecnología', 'Alimentación', 'Ropa y calzado', 'Hogar y muebles', 'Bricolaje y jardín', 'Farmacia y salud', 'Coche y transporte', 'Gasolina', 'Restaurantes', 'Deporte', 'Libros y material escolar', 'Ocio y viajes', 'Regalos y juguetes', 'Mascotas', 'Suministros y recibos', 'Seguros e impuestos', 'Reparaciones y servicios', 'Otros'];
+export const CATS = ['Electrodomésticos', 'Tecnología', 'Alimentación', 'Ropa y calzado', 'Hogar y muebles', 'Bricolaje y jardín', 'Farmacia y salud', 'Coche y transporte', 'Gasolina', 'Restaurantes', 'Deporte', 'Libros y material escolar', 'Ocio y viajes', 'Regalos y juguetes', 'Mascotas', 'Suministros y recibos', 'Seguros e impuestos', 'Reparaciones y servicios', 'Otros', 'Vivienda', 'Suscripciones', 'Cuidado personal'];
 export const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /** Productos: palabra que se busca (sin acentos) → [nombre, categoría, meses de garantía, otras palabras]. */
-const PROD = [
+export const PROD = [
   ['lavavajillas|lavaplatos', 'Lavavajillas', 0, 36, 'lavaplatos'], ['lavadora|lavasecadora', 'Lavadora', 0, 36, 'lavar ropa'], ['secadora', 'Secadora', 0, 36, 'secar ropa'],
   ['frigorifico|nevera|combi', 'Frigorífico', 0, 36, 'nevera'], ['congelador', 'Congelador', 0, 36, ''], ['microondas', 'Microondas', 0, 36, ''], ['horno', 'Horno', 0, 36, ''],
   ['vitroceramica|placa induccion', 'Placa de cocina', 0, 36, 'vitrocerámica, inducción'], ['aspirador|aspiradora', 'Aspirador', 0, 36, 'aspiradora'], ['cafetera', 'Cafetera', 0, 36, 'café'],
@@ -15,7 +15,7 @@ const PROD = [
   ['gasoleo|diesel|sin plomo|gasolina', 'Gasolina', 8, 0, 'combustible, repostar'], ['gafas|lentillas', 'Gafas', 6, 36, 'óptica'], ['pienso', 'Pienso', 14, 0, 'mascota'],
 ];
 /** Tiendas: [cómo se busca, nombre, categoría habitual, nombre de la compra]. */
-const TIENDAS = [
+export const TIENDAS = [
   ['mercadona', 'Mercadona', 2], ['carrefour', 'Carrefour', 2], ['lidl', 'Lidl', 2], ['aldi', 'Aldi', 2], ['alcampo', 'Alcampo', 2], ['ahorramas|ahorra mas', 'Ahorramas', 2], ['hipercor', 'Hipercor', 2], ['consum', 'Consum', 2], ['eroski', 'Eroski', 2], ['supermercados dia|dia retail|tiendas dia', 'Dia', 2], ['bm supermercados', 'BM', 2],
   ['media ?markt', 'MediaMarkt', 1], ['pc ?componentes', 'PcComponentes', 1], ['fnac', 'Fnac', 1], ['worten', 'Worten', 0], ['apple', 'Apple', 1], ['el corte ingles', 'El Corte Inglés', 18], ['amazon', 'Amazon', 18],
   ['ikea', 'Ikea', 4], ['leroy merlin', 'Leroy Merlin', 5], ['bricomart|obramat', 'Obramat', 5], ['bauhaus', 'Bauhaus', 5], ['bricodepot|brico depot', 'Brico Depôt', 5], ['conforama', 'Conforama', 4], ['zara home', 'Zara Home', 4],
@@ -23,9 +23,9 @@ const TIENDAS = [
   ['repsol', 'Repsol', 8], ['cepsa|moeve', 'Moeve', 8], ['galp', 'Galp', 8], ['ballenoil', 'Ballenoil', 8], ['plenoil', 'Plenoil', 8], ['farmacia', 'Farmacia', 6], ['norauto', 'Norauto', 7], ['midas', 'Midas', 7], ['kiwoko', 'Kiwoko', 14], ['tiendanimal', 'Tiendanimal', 14],
   ['mcdonald', "McDonald's", 9], ['burger king', 'Burger King', 9], ['restaurante|cafeteria|cerveceria', '', 9], ['casa del libro', 'Casa del Libro', 11], ['papeleria|libreria', '', 11], ['juguettos|toys', '', 13], ['renfe', 'Renfe', 7], ['iberdrola', 'Iberdrola', 15], ['endesa', 'Endesa', 15], ['naturgy', 'Naturgy', 15], ['canal de isabel', 'Canal de Isabel II', 15], ['movistar', 'Movistar', 15], ['vodafone', 'Vodafone', 15], ['orange', 'Orange', 15], ['mapfre', 'Mapfre', 16], ['agencia tributaria', 'Agencia Tributaria', 16],
 ];
-const COMPRA = ['Electrodoméstico', 'Compra de tecnología', 'Compra de alimentación', 'Ropa', 'Compra para casa', 'Compra de bricolaje', 'Farmacia', 'Transporte', 'Gasolina', 'Comida fuera', 'Compra de deporte', 'Libros y papelería', 'Ocio', 'Regalo', 'Compra de mascotas', 'Recibo', 'Seguro o impuesto', 'Servicio', 'Compra'];
+const COMPRA = ['Electrodoméstico', 'Compra de tecnología', 'Compra de alimentación', 'Ropa', 'Compra para casa', 'Compra de bricolaje', 'Farmacia', 'Transporte', 'Gasolina', 'Comida fuera', 'Compra de deporte', 'Libros y papelería', 'Ocio', 'Regalo', 'Compra de mascotas', 'Recibo', 'Seguro o impuesto', 'Servicio', 'Compra', 'Vivienda', 'Suscripción', 'Cuidado personal'];
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const hay = (t, p) => new RegExp('(^|[^a-z0-9])(' + p + ')(?=$|[^a-z0-9])').exec(t);
+export const hay = (t, p) => new RegExp('(^|[^a-z0-9])(' + p + ')(?=$|[^a-z0-9])').exec(t);
 
 function fecha(t, hoy) {
   const p2 = n => String(n).padStart(2, '0'), out = [];

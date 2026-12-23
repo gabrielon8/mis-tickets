@@ -41,7 +41,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .tk{position:relative;background:var(--paper);padding:22px 20px 34px;font-family:"DM Mono",ui-monospace,monospace;font-size:15px;
  --z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;-webkit-mask:var(--z);mask:var(--z)}
 #maq{max-width:438px;margin:-7px auto 0;display:grid;gap:12px}
-#maq button{font-family:Archivo,sans-serif;width:100%}#maq .main{min-height:64px;font-size:20px}
+#maq button{font-family:Archivo,sans-serif;width:100%}#maq .main{min-height:58px;font-size:20px}#maq .two button{padding-inline:8px}
 #maq .check{font-family:Archivo,sans-serif}
 .dash{border-top:2px dashed var(--line);padding-top:12px}
 .ruta{color:var(--soft);overflow-wrap:anywhere}
@@ -62,9 +62,21 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .vacio{padding:34px 0;color:var(--soft);max-width:52ch}
 .big{font:500 clamp(36px,11vw,58px)/1.1 "DM Mono",monospace;margin-top:8px}
 .br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:13px 0}.br div{grid-column:1/-1;height:16px;background:var(--line)}.br i{display:block;height:100%;background:var(--key)}.br b{font:500 15px "DM Mono",monospace}
-.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;height:150px;align-items:end;margin-top:12px}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:170px;align-items:end;margin-top:12px}
 .cols div{display:flex;flex-direction:column;justify-content:end;height:100%;text-align:center;font-size:13px}.cols i{background:var(--key);display:block}
 section>.in>h2{margin:26px 0 6px}
+#fgasto{display:grid;gap:10px;font-family:Archivo,sans-serif}#fgasto textarea{resize:none;font-size:18px}
+#v-resumen h2{margin:30px 0 8px}#gdet>h2:first-child{margin-top:4px}
+.mesn{align-items:center}.mesn h1{font-size:clamp(24px,7vw,40px);text-align:center}.mesn button{font-size:26px;line-height:1;width:50px;padding:4px}
+#gqueda{font-weight:600;margin-top:8px}
+.con{grid-template-columns:minmax(0,1fr)}.li.con span:last-child{text-align:left;font-size:16px;color:var(--ink)}
+table{width:100%;border-collapse:collapse}th{text-align:right;font-size:14px;font-weight:600;color:var(--soft);padding:4px 0 6px 10px}th:first-child{text-align:left;padding-left:0}
+td{border-top:1.5px solid var(--line);padding:8px 0 8px 10px;text-align:right;white-space:nowrap;font:500 14px "DM Mono",monospace;vertical-align:middle}td:first-child{text-align:left;padding-left:0;width:46%;white-space:normal}
+.cat{all:unset;cursor:pointer;font:600 16px/1.3 Archivo,sans-serif;display:block;padding:4px 0}.cat:focus-visible{outline:3px solid var(--red)}td i{display:block;height:7px;background:var(--key)}
+details#plan{margin-top:30px;border-block:1.5px solid var(--line);padding:12px 0}summary{font-weight:600;cursor:pointer;min-height:30px}#fplan{display:grid;gap:12px;margin-top:12px}
+.cf{display:grid;grid-template-columns:24px minmax(0,1.25fr) minmax(0,1fr);gap:6px 8px;align-items:center;padding:12px 0;border-bottom:1.5px solid var(--line)}.cf p{grid-column:1/-1;font-size:14.5px}
+.cf input[type=date]{grid-column:2;padding-inline:8px}.cf select{padding-inline:6px;text-overflow:ellipsis}
+.pie{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin:0}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0)}
 nav a{padding:15px 2px;text-align:center;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 nav a[aria-current]{background:var(--key);color:#16140a}
@@ -82,24 +94,27 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
 <main>
 <section id="v-subir">
  <div class="top"><div class="in">
-  <div class="head"><h1>Guardar un ticket</h1><button id="ajustes" type="button">Ajustes</button></div>
+  <div class="head"><h1>Añadir un gasto</h1><button id="ajustes" type="button">Ajustes</button></div>
   <div class="slot"></div>
   <div class="tk" id="maq">
    <button class="main" id="bentrar" type="button" hidden>Entrar con Google</button>
-   <button class="main" id="bfoto" type="button">Hacer foto</button>
-   <button id="bfile" type="button">Elegir fotos o PDF</button>
+   <form id="fgasto"><label>Escríbelo<textarea id="gasto" rows="2" placeholder="Mercadona 45,30" autocomplete="off" enterkeyhint="done"></textarea></label>
+    <p class="bad" id="gastoav" role="alert" hidden></p><button class="main" id="bgasto">Apuntar</button></form>
+   <button id="bfoto" type="button">Foto de un ticket</button>
+   <div class="two"><button id="bfile" type="button">Elegir fotos o PDF</button><button id="bcuad" type="button">Foto de mi cuaderno</button></div>
    <label class="check" id="lunir"><input type="checkbox" id="unir">Varias fotos del mismo ticket</label>
    <p class="ruta dash" id="ruta"></p>
   </div>
   <input class="vh" tabindex="-1" aria-hidden="true" type="file" id="ffoto" accept="image/*" capture="environment">
   <input class="vh" tabindex="-1" aria-hidden="true" type="file" id="ffile" accept="image/*,application/pdf" multiple>
  </div></div>
+  <input class="vh" tabindex="-1" aria-hidden="true" type="file" id="fcuad" accept="image/*" multiple>
  <div class="in"><h2 id="hcola">Últimos guardados</h2><div class="cola" id="cola" aria-live="polite"></div><div id="ultimos"></div></div>
 </section>
-<section id="v-tickets" hidden>
- <div class="top"><div class="in"><h1>Mis tickets</h1>
-  <input id="q" type="search" style="margin-top:16px" placeholder="Lavadora, Ikea, zapatillas…" aria-label="Buscar en mis tickets" autocomplete="off">
-  <div class="two" style="margin-top:10px"><select id="fcat" aria-label="Categoría"></select><select id="fano" aria-label="Año"></select></div></div></div>
+<section id="v-gastos" hidden>
+ <div class="top"><div class="in"><h1>Mis gastos</h1>
+  <input id="q" type="search" style="margin-top:16px" placeholder="Lavadora, Ikea, zapatillas…" aria-label="Buscar en mis gastos" autocomplete="off">
+  <div class="two" style="margin-top:10px"><select id="fcat" aria-label="Categoría"></select><select id="fmes" aria-label="Fechas"></select></div></div></div>
  <div class="in"><p class="soft" id="cuenta"></p><div id="lista"></div>
  <div class="row"><a class="b" id="endrive" target="_blank" rel="noopener" href="https://drive.google.com/drive/my-drive">Buscar en Google Drive</a></div></div>
 </section>
@@ -107,16 +122,19 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
  <div class="top"><div class="in"><h1>Garantías y devoluciones</h1></div></div>
  <div class="in"><div id="gar"></div><p class="soft" style="margin-top:20px">Si el ticket no dice otra cosa, a los productos duraderos nuevos se les ponen los 3 años de garantía legal de España. Puedes cambiarlo en cada ticket.</p></div>
 </section>
-<section id="v-gastos" hidden>
- <div class="top"><div class="in"><div class="head"><h1>Gastos</h1><select id="gano" aria-label="Año" style="width:auto"></select></div><p class="big" id="gtotal"></p><p id="gsub"></p></div></div>
+<section id="v-resumen" hidden>
+ <div class="top"><div class="in"><div class="head mesn"><button id="gant" type="button" aria-label="Mes anterior">‹</button><h1 id="gmes"></h1><button id="gsig" type="button" aria-label="Mes siguiente">›</button></div><p class="big" id="gtotal"></p><p id="gsub"></p><p id="gqueda" hidden></p></div></div>
  <div class="in"><div id="gdet"></div>
+ <details id="plan"><summary>Mi plan del mes</summary><form id="fplan">
+  <div class="two"><label>Lo que gano al mes<input id="p-ingreso" inputmode="decimal" placeholder="1.500"></label><label>Lo que quiero ahorrar<input id="p-ahorro" inputmode="decimal" placeholder="200"></label></div>
+  <p class="bad" id="p-err" hidden></p><button class="main">Guardar plan</button></form></details>
  <h2 id="hpreg">Pregunta por tus compras</h2>
- <form id="fpreg" class="row"><input id="preg" style="flex:1 1 220px" aria-label="Pregunta" placeholder="¿Cuánto llevo gastado en ropa?"><button class="main">Preguntar</button></form>
+ <form id="fpreg" class="row"><input id="preg" style="flex:1 1 220px" aria-label="Pregunta" placeholder="¿Cuánto llevo gastado en ropa?"><button class="main">Preguntar</button><button id="bahorro">¿En qué puedo ahorrar?</button></form>
  <p id="resp" style="margin-top:12px" aria-live="polite"></p>
  <div class="row"><button id="csv" type="button">Descargar para Excel</button></div></div>
 </section>
 </main>
-<nav aria-label="Secciones"><a href="#subir">Subir</a><a href="#tickets">Tickets</a><a href="#garantias">Garantías</a><a href="#gastos">Gastos</a></nav>
+<nav aria-label="Secciones"><a href="#subir">Añadir</a><a href="#gastos">Gastos</a><a href="#resumen">Resumen</a><a href="#garantias">Garantías</a></nav>
 <div id="toast" role="status" hidden></div>
 
 <dialog id="dficha" aria-labelledby="dtit"><form id="ficha">
@@ -127,11 +145,18 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
  <datalist id="cats"></datalist>
  <div class="two"><label>Fecha de compra<input id="d-fecha" type="date" required></label><label>Total<input id="d-total" inputmode="decimal"></label></div>
  <div class="two"><label>Garantía (meses)<input id="d-garantia" type="number" min="0" max="600"></label><label>Devolver antes del<input id="d-devolucion" type="date"></label></div>
+ <label class="check"><input type="checkbox" id="d-fijo">Se repite cada mes: apuntarlo solo</label>
  <label>Notas<textarea id="d-notas" rows="2"></textarea></label>
  <div id="dart" class="soft"></div>
  <p class="ruta" id="druta"></p>
  <div class="row"><button class="main" id="dok">Guardar</button><button type="button" id="dcerrar">Cerrar</button></div>
  <div class="row" id="dmas"><span id="dlinks" class="row" style="margin:0"></span><a class="b" id="dcal" target="_blank" rel="noopener">Avisarme antes de que acabe la garantía</a><button type="button" class="red" id="ddel">Borrar</button></div>
+</form></dialog>
+
+<dialog id="dcuad" aria-labelledby="ctit"><form id="cform" novalidate>
+ <h2 id="ctit">Tu cuaderno</h2><p id="cres"></p><p class="bad" id="caviso" hidden></p>
+ <div id="cfilas"></div><p class="bad" id="cerr" role="alert" hidden></p>
+ <div class="row pie"><button class="main" id="cok">Apuntar</button><button type="button" id="ccerrar">Cerrar</button></div>
 </form></dialog>
 
 <dialog id="daj" aria-labelledby="ajt"><div class="f">
@@ -142,7 +167,7 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
  <p id="a-actual"></p>
  <label class="check"><input type="checkbox" id="a-revisar">Enseñarme siempre los datos antes de guardar</label>
  <label>Lector inteligente: clave de Gemini<input id="a-clave" type="password" autocomplete="off" placeholder="Pega aquí la clave"></label>
- <p class="soft">Con ella, la app entiende cualquier foto, también la del producto sin ticket. Se crea en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con «Crear clave de API». Las fotos se envían a Gemini, de Google, para leerlas. La clave se guarda solo en este dispositivo: ponla también en tu otro móvil. Sin clave, los tickets se leen con el lector de texto de Drive, que acierta menos.</p>
+ <p class="soft">Con ella, la app entiende cualquier foto, también la del producto sin ticket y tu cuaderno escrito a mano. Se crea en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con «Crear clave de API». Las fotos se envían a Gemini, de Google, para leerlas. La clave se guarda solo en este dispositivo: ponla también en tu otro móvil. Sin clave, los tickets se leen con el lector de texto de Drive, que acierta menos.</p>
  <p class="bad" id="a-err" hidden></p>
  <div class="row"><button class="main" id="a-ok" type="button">Guardar ajustes</button><button id="a-cerrar" type="button">Cerrar</button><button id="a-salir" type="button" class="red">Salir de Google</button></div>
 </div></dialog>
