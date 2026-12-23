@@ -6,5 +6,6 @@ Con buscador, garantías, devoluciones y resumen de gastos. Funciona en iPhone y
 
 - Sin compilación: se publica tal cual con GitHub Pages (rama `main`, carpeta raíz). Pruebas: `npm test`.
 - `cuentas.js`: gastos escritos, repetidos, gastos fijos y consejos de ahorro.
+- `extracto.js`: entiende extractos del banco (Excel, CSV y PDF) sin sacarlos del dispositivo.
 - `app.js`: la app. `leer.js`: entiende el texto de un ticket sin IA. `sw.js`: sin conexión y «Compartir» de Android.
 - Los datos están solo en el Drive de quien la usa. Aquí no hay tickets ni claves.

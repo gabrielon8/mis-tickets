@@ -77,6 +77,10 @@ details#plan{margin-top:30px;border-block:1.5px solid var(--line);padding:12px 0
 .cf{display:grid;grid-template-columns:24px minmax(0,1.25fr) minmax(0,1fr);gap:6px 8px;align-items:center;padding:12px 0;border-bottom:1.5px solid var(--line)}.cf p{grid-column:1/-1;font-size:14.5px}
 .cf input[type=date]{grid-column:2;padding-inline:8px}.cf select{padding-inline:6px;text-overflow:ellipsis}
 .pie{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin:0}
+.br i.mal{background:var(--red)}.br>span:last-child{grid-column:1/-1;font-size:14.5px}
+.meta{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:13px 0}.meta .nom{font-weight:600;overflow-wrap:anywhere}.meta:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.lf{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;padding:6px 0;border-bottom:1.5px solid var(--line);font-size:16px}.lf small{display:block;font-weight:400;color:var(--soft);font-size:14px}.lf input{margin:0}
+#botones{gap:10px}#cfilas details{margin-top:14px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0)}
 nav a{padding:15px 2px;text-align:center;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 nav a[aria-current]{background:var(--key);color:#16140a}
@@ -100,8 +104,7 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
    <button class="main" id="bentrar" type="button" hidden>Entrar con Google</button>
    <form id="fgasto"><label>Escríbelo<textarea id="gasto" rows="2" placeholder="Mercadona 45,30" autocomplete="off" enterkeyhint="done"></textarea></label>
     <p class="bad" id="gastoav" role="alert" hidden></p><button class="main" id="bgasto">Apuntar</button></form>
-   <button id="bfoto" type="button">Foto de un ticket</button>
-   <div class="two"><button id="bfile" type="button">Elegir fotos o PDF</button><button id="bcuad" type="button">Foto de mi cuaderno</button></div>
+   <div class="two" id="botones"><button id="bfoto" type="button">Foto de un ticket</button><button id="bfile" type="button">Elegir fotos o PDF</button><button id="bcuad" type="button">Foto de mi cuaderno</button><button id="bbanco" type="button">Extracto del banco</button></div>
    <label class="check" id="lunir"><input type="checkbox" id="unir">Varias fotos del mismo ticket</label>
    <p class="ruta dash" id="ruta"></p>
   </div>
@@ -109,6 +112,7 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
   <input class="vh" tabindex="-1" aria-hidden="true" type="file" id="ffile" accept="image/*,application/pdf" multiple>
  </div></div>
   <input class="vh" tabindex="-1" aria-hidden="true" type="file" id="fcuad" accept="image/*" multiple>
+  <input class="vh" tabindex="-1" aria-hidden="true" type="file" id="fbanco" multiple>
  <div class="in"><h2 id="hcola">Últimos guardados</h2><div class="cola" id="cola" aria-live="polite"></div><div id="ultimos"></div></div>
 </section>
 <section id="v-gastos" hidden>
@@ -157,6 +161,22 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
  <h2 id="ctit">Tu cuaderno</h2><p id="cres"></p><p class="bad" id="caviso" hidden></p>
  <div id="cfilas"></div><p class="bad" id="cerr" role="alert" hidden></p>
  <div class="row pie"><button class="main" id="cok">Apuntar</button><button type="button" id="ccerrar">Cerrar</button></div>
+</form></dialog>
+
+<dialog id="dlim" aria-labelledby="ltit"><form id="lform">
+ <h2 id="ltit">Límites por categoría</h2><p class="soft">Lo máximo que quieres gastar al mes. Rellena solo las que quieras vigilar.</p>
+ <div id="lfilas"></div><p class="bad" id="l-err" role="alert" hidden></p>
+ <div class="row pie"><button class="main" id="l-ok">Guardar límites</button><button type="button" id="l-cerrar">Cerrar</button></div>
+</form></dialog>
+
+<dialog id="dmeta" aria-labelledby="mtit"><form id="mform">
+ <h2 id="mtit">Nueva meta</h2>
+ <label id="lmas">Añadir dinero ahora<input id="m-mas" inputmode="text" placeholder="50 (o -50 para sacar)"></label>
+ <label>Para qué<input id="m-nombre" placeholder="Vacaciones"></label>
+ <div class="two"><label>Cuánto necesito<input id="m-objetivo" inputmode="decimal" placeholder="600"></label><label>Cuánto llevo<input id="m-llevas" inputmode="decimal" placeholder="0"></label></div>
+ <label>Para cuándo (si quieres)<input id="m-fecha" type="date"></label>
+ <p class="bad" id="m-err" role="alert" hidden></p>
+ <div class="row"><button class="main" id="m-ok">Guardar meta</button><button type="button" id="m-cerrar">Cerrar</button><button type="button" class="red" id="m-borrar">Borrar meta</button></div>
 </form></dialog>
 
 <dialog id="daj" aria-labelledby="ajt"><div class="f">

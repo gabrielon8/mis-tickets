@@ -61,9 +61,16 @@ export function leerGastos(texto, hoy, previos) {
   return { gastos, sin };
 }
 
-/** ¿Es el mismo gasto? Mismo importe, como mucho 2 días de diferencia y algo en común. */
+/**
+ * ¿Es el mismo gasto? Mismo importe, como mucho 2 días de diferencia y algo en común.
+ * El banco apunta con retraso y con otros nombres: hasta 5 días, y basta un importe con céntimos o que sea un gasto fijo.
+ */
 export function esMismo(a, b) {
-  if (a.total == null || a.total !== b.total || (a.moneda || 'EUR') !== (b.moneda || 'EUR') || separa(a.fecha, b.fecha) > 2) return false;
+  const banco = a.origen === 'banco' || b.origen === 'banco', d = separa(a.fecha, b.fecha);
+  if (a.total == null || a.total !== b.total || (a.moneda || 'EUR') !== (b.moneda || 'EUR') || d > (banco ? 5 : 2)) return false;
+  // Dos líneas de dos extractos: solo es la misma si coinciden el día y el nombre.
+  if (a.origen === 'banco' && b.origen === 'banco') return !d && (norm(a.producto) === norm(b.producto) || a.categoria === b.categoria);
+  if (banco && (a.fijo || a.de || b.fijo || b.de || d <= 3 && !Number.isInteger(a.total))) return true;
   if (a.categoria === b.categoria && a.categoria !== 'Otros') return true;
   const pal = x => norm([x.producto, x.tienda].join(' ')).split(/[^a-z0-9]+/).filter(w => w.length > 3), B = pal(b);
   return pal(a).some(w => B.includes(w));
@@ -91,6 +98,18 @@ export function fijosQueTocan(tickets, saltados, hoy) {
 }
 /** Lo que aún se cobrará este mes de los gastos fijos. */
 export const fijosPendientes = (tickets, hoy) => r2(tickets.reduce((s, t) => { const ym = hoy.slice(0, 7); return s + (t.fijo && t.fijoDesde < ym && (t.moneda || 'EUR') === 'EUR' && enMes(ym, +t.fecha.slice(8)) > hoy ? t.total || 0 : 0); }, 0));
+
+/** Cómo van los límites del mes, los más apurados primero. */
+export function limites(T, lim, ym) {
+  const c = porCategoria(delMes(T, ym));
+  return Object.entries(lim || {}).filter(x => x[1] > 0).map(([cat, max]) => ({ cat, max, van: c[cat] || 0, parte: (c[cat] || 0) / max })).sort((a, b) => b.parte - a.parte);
+}
+/** Lo que hay que apartar cada mes para llegar a una meta a tiempo (null si no tiene fecha o ya está). */
+export function alMes(meta, hoy) {
+  const falta = meta.objetivo - meta.llevas; if (falta <= 0 || !meta.fecha || meta.fecha <= hoy) return null;
+  const [y, m] = hoy.split('-').map(Number), [a, b] = meta.fecha.split('-').map(Number);
+  return r2(falta / Math.max(1, (a - y) * 12 + b - m));
+}
 
 const eur = n => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const NECESARIO = new Set(['Alimentación', 'Farmacia y salud', 'Vivienda', 'Suministros y recibos', 'Seguros e impuestos', 'Gasolina', 'Coche y transporte', 'Reparaciones y servicios', 'Electrodomésticos', 'Otros']);
