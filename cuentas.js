@@ -114,19 +114,28 @@ const FIJAS = new Set(['Vivienda', 'Suministros y recibos', 'Suscripciones', 'Se
 /** Fijo o variable: manda dónde lo apuntó en el cuaderno; si no, que se repita; si no, la categoría. */
 export const esFijo = t => t.bloque ? t.bloque === 'fijo' : !!(t.fijo || t.de || FIJAS.has(t.categoria));
 /** El panel del cuaderno: ingresos, fijos, variables, ahorros, inversiones y lo que resta. */
-export function presupuesto(T, movs, ym, plan = 0) {
-  const g = delMes(T, ym), de = c => movs.filter(m => m.clase === c && m.fecha.startsWith(ym)), sum = l => r2(l.reduce((s, x) => s + (x.total || 0), 0));
-  const b = { ingreso: de('ingreso'), fijo: g.filter(esFijo), variable: g.filter(t => !esFijo(t)), ahorro: de('ahorro'), inversion: de('inversion') };
+export function presupuesto(T, movs, ym, plan = 0, anuales = []) {
+  // Un recibo anual ya pagado no cuenta aquí: sale de lo que se ha ido apartando cada mes.
+  const g = delMes(T, ym).filter(t => !t.anual), de = c => movs.filter(m => m.clase === c && m.fecha.startsWith(ym)), sum = l => r2(l.reduce((s, x) => s + (x.total || 0), 0));
+  const b = { ingreso: de('ingreso'), fijo: g.filter(esFijo), variable: g.filter(t => !esFijo(t)), ahorro: de('ahorro'), inversion: de('inversion'), anual: anuales.filter(a => !(a.desde > ym)).map(a => ({ ...a, total: a.importe / a.cada })) };
   const total = Object.fromEntries(Object.entries(b).map(([k, l]) => [k, sum(l)])), previsto = !b.ingreso.length && plan > 0;
   if (previsto) total.ingreso = plan;
-  return { listas: b, total, previsto, hay: total.ingreso > 0, resta: r2(total.ingreso - total.fijo - total.variable - total.ahorro - total.inversion) };
+  return { listas: b, total, previsto, hay: total.ingreso > 0, resta: r2(total.ingreso - total.fijo - total.variable - total.ahorro - total.inversion - total.anual) };
 }
+const meses = (a, b) => { const [y, m] = a.split('-').map(Number), [z, n] = b.split('-').map(Number); return (z - y) * 12 + n - m; };
+/** Lo que ya debería estar guardado para un gasto anual: todo el mes en que se paga, y menos cuanto más falta. */
+export const guardado = (a, hoy) => r2(a.importe * Math.min(1, Math.max(0, 1 - meses(hoy, a.proximo) / a.cada)));
+/** El gasto que parece ser el pago de un recibo anual: mismo importe y a 40 días como mucho. */
+export const pagoDe = (a, T) => T.filter(t => !t.anual && t.total === a.importe && separa(t.fecha, a.proximo) <= 40).sort((x, y) => separa(x.fecha, a.proximo) - separa(y.fecha, a.proximo))[0] || null;
+/** Categoría de un gasto anual: el seguro del coche es un seguro, no «coche». */
+export const catAnual = nombre => /seguro|impuesto|ibi\b|numerito/.test(norm(nombre)) ? 'Seguros e impuestos' : categoria(nombre, []).cat;
+
 /**
  * Trozos del círculo, de 0 a 1. La vuelta entera es lo que se gana; si se gasta más, o no hay ingreso, es la suma de todo.
  * Lo que se ha sacado de ahorros (negativo) no ocupa sitio.
  */
 export function trozos(P) {
-  const k = ['fijo', 'variable', 'ahorro', 'inversion'], v = k.map(c => Math.max(0, P.total[c])), suma = v.reduce((a, b) => a + b, 0), todo = Math.max(P.hay ? P.total.ingreso : 0, suma);
+  const k = ['fijo', 'variable', 'ahorro', 'inversion', 'anual'], v = k.map(c => Math.max(0, P.total[c] || 0)), suma = v.reduce((a, b) => a + b, 0), todo = Math.max(P.hay ? P.total.ingreso : 0, suma);
   let desde = 0; return k.map((clase, i) => { const parte = todo ? v[i] / todo : 0, t = { clase, parte, desde }; desde += parte; return t; });
 }
 /** Ingresos, ahorros e inversiones que ya están: mismo tipo e importe, a 5 días como mucho. */
