@@ -89,6 +89,8 @@ details#plan{margin-top:30px;border-block:1.5px solid var(--line);padding:12px 0
 .med{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:15.5px;font-weight:600}.pp .med b{font-size:25px}.med .soft{font-weight:400}.pp>.main{display:block;margin:0 auto 18px}
 .pp details>:not(summary){margin:0 12px 10px}
 .pf{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;width:calc(100% - 24px);padding:9px 0;border-top:1.5px solid var(--ink);font-size:15.5px;overflow-wrap:anywhere}.pf span:last-child{font-family:"DM Mono",monospace}.pf:focus-visible{outline:3px solid var(--red)}
+.aros{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin:14px 0}.aro{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:14px 8px;border:1.5px solid var(--line);border-radius:8px;font-size:15px}.aro:focus-visible{outline:3px solid var(--red)}
+.cir{position:relative;width:92px;margin-bottom:6px}.cir svg{display:block;width:100%}.cir circle{fill:none;stroke:light-dark(#e0a100,#c09010);stroke-width:10}.cir .pista{stroke:var(--line)}.cir .mal{stroke:var(--red)}.cir b{position:absolute;inset:0;display:grid;place-items:center;font:500 17px "DM Mono",monospace}.aro .nom{font-weight:600;font-size:16px}
 .aparta{font-size:19px}.aparta b{font:500 21px "DM Mono",monospace}.b-anual{--s:#b8452f;--c:light-dark(#f6dcc0,#55391f)}
 .b-ingreso{--c:light-dark(#f3c9c2,#56302b)}.b-fijo{--s:light-dark(#e0a100,#c09010);--c:light-dark(#f1e2a6,#4b4118)}.b-variable{--s:light-dark(#2f7d32,#2e8540);--c:light-dark(#d3e2c3,#33432a)}.b-ahorro{--s:light-dark(#2f9bc4,#3a9fd0);--c:light-dark(#c5dfe2,#24434a)}.b-inversion{--s:light-dark(#7a45b8,#8450c4);--c:light-dark(#dccfe6,#41324e)}.pp .soft{color:var(--ink)}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0)}
@@ -175,9 +177,9 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
 </form></dialog>
 
 <dialog id="dlim" aria-labelledby="ltit"><form id="lform">
- <h2 id="ltit">Límites por categoría</h2><p class="soft">Lo máximo que quieres gastar al mes. Rellena solo las que quieras vigilar.</p>
+ <h2 id="ltit">Cuánto quiero gastar</h2><p class="soft">Lo que apartas al mes para cada categoría. Rellena solo las que quieras.</p>
  <div id="lfilas"></div><p class="bad" id="l-err" role="alert" hidden></p>
- <div class="row pie"><button class="main" id="l-ok">Guardar límites</button><button type="button" id="l-cerrar">Cerrar</button></div>
+ <div class="row pie"><p id="l-suma" aria-live="polite" style="flex:1 1 100%;font-weight:600"></p><button class="main" id="l-ok">Guardar</button><button type="button" id="l-cerrar">Cerrar</button></div>
 </form></dialog>
 
 <dialog id="danual" aria-labelledby="ntit"><form id="nform">

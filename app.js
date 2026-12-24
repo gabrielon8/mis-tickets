@@ -524,6 +524,29 @@ function panel(ym){
   }
   return caja;
 }
+/* ---------- lo que quieres gastar en cada categoría, y cómo se va llenando ---------- */
+const gana=()=>Math.max(cfg.ingreso||0,presupuesto(T,movs,hoy().slice(0,7)).total.ingreso);
+function verRepartos(lim,ym,bt){
+  const o=[el('h2','','Cuánto quiero gastar')];
+  if(!lim.length)o.push(el('p','soft','Pon una cantidad a cada categoría, por ejemplo 500 € en alimentación y 400 € en ocio. Su círculo se irá llenando con lo que gastes.'));
+  else{
+    const van=lim.reduce((s,x)=>s+x.van,0),max=lim.reduce((s,x)=>s+x.max,0),g=el('div','aros');o.push(el('p','soft',`Llevas ${eur(van)} de los ${eur(max)} que has repartido.`));
+    for(const x of lim){
+      const mal=x.van>x.max,b=el('button','aro'),R=31,L=2*Math.PI*R,s=svg('svg',{viewBox:'0 0 76 76','aria-hidden':'true'}),c=el('span','cir');b.type='button';
+      s.append(svg('circle',{cx:38,cy:38,r:R,class:'pista'}));if(x.van>0)s.append(svg('circle',{cx:38,cy:38,r:R,class:mal?'mal':'','stroke-dasharray':`${Math.max(1.5,Math.min(1,x.parte)*L)} ${L}`,transform:'rotate(-90 38 38)'}));
+      c.append(s,el('b','',pct(x.parte)));b.append(c,el('span','nom',x.cat),el('span','',`${eur(x.van)} de ${eur(x.max)}`),el('span',mal?'bad':'soft',mal?`Te has pasado ${eur(x.van-x.max)}`:`Te quedan ${eur(x.max-x.van)}`));b.onclick=()=>aCat(x.cat,ym);g.append(b);
+    }
+    o.push(g);
+  }
+  o.push(bt(lim.length?'Cambiar cantidades':'Repartir mi dinero',abrirLimites));return o;
+}
+/** En la ventana: cuánto va repartido y cuánto queda de lo que ganas. */
+function sumaLim(){
+  const t=[...$('lfilas').querySelectorAll('input')].reduce((s,i)=>s+Math.max(0,num(i.value)||0),0),g=gana();
+  $('l-suma').textContent=`Repartido: ${eur(t)}`+(g>0?t>g?`. Son ${eur(t-g)} más de lo que ganas.`:`. Te quedan ${eur(g-t)} de lo que ganas.`:'');$('l-suma').className=g>0&&t>g?'bad':'';
+}
+$('lfilas').oninput=sumaLim;
+
 /* ---------- gastos anuales: cuánto apartar cada mes ---------- */
 const CADA={12:'año',6:'6 meses',3:'3 meses',24:'2 años'};
 function verAnuales(bt){
@@ -591,8 +614,8 @@ function pintaGastos(){
   if(Q)$('gqueda').textContent=Q.q>=0?`Puedes gastar ${eur(Q.q)}: unos ${eur(Q.dia)} al día.`+(Q.fij?` Ya he descontado ${eur(Q.fij)} de gastos fijos por cobrar.`:''):`Te has pasado ${eur(-Q.q)} de tu plan.`;
   const lim=limites(T.filter(t=>!t.anual),cfg.limites,ym),bt=(t,f)=>{const b=el('button','',t);b.type='button';b.onclick=f;const w=el('div','row');w.append(b);return w};
   if(cargado)o.push(el('h2','','Presupuesto del mes'),panel(ym));
+  if(cargado)o.push(...verRepartos(lim,ym,bt));
   if(cargado)o.push(...verAnuales(bt));
-  if(lim.length)o.push(el('h2','','Límites del mes'),...lim.map(x=>{const f=el('div','br'),mal=x.van>x.max;f.append(el('span','',x.cat),el('b','',`${eur(x.van)} de ${eur(x.max)}`),barra(x.parte,mal),el('span',mal?'bad':'soft',mal?`Te has pasado ${eur(x.van-x.max)}`:`Te quedan ${eur(x.max-x.van)}`));return f}),bt('Cambiar límites',abrirLimites));
   if(l.length){
     const con=consejos(T.filter(t=>!t.anual),ym,hoy());
     if(con.length)o.push(el('h2','','Dónde puedes ahorrar'),...con.map(c=>{const b=el('button','li con');b.type='button';b.append(el('b','',c.cat),el('span','',c.txt));b.onclick=()=>aCat(c.cat,ym);return b}));
@@ -601,7 +624,6 @@ function pintaGastos(){
     for(const[c,v]of e){const f=el('tr'),d=el('td'),b=el('button','cat',c),i=el('i');b.type='button';b.onclick=()=>aCat(c,ym);i.style.width=Math.max(0,v/mx*100)+'%';d.append(b,i);f.append(d,el('td','',eur(v)),el('td','',Math.round(v/tot*100)+' %'));if(h)f.append(el('td','',h[c]?eur(h[c]):'—'));tb.append(f)}
     t.append(th,tb);o.push(el('h2','','En qué se va'),t);
   }else o.push(el('p','vacio',cargado?'No hay gastos apuntados en este mes.':'Cargando…'));
-  if(!lim.length&&cargado)o.push(bt('Poner límites por categoría',abrirLimites));
   const ult=Array.from({length:6},(_,i)=>otroMes(ym,i-5)).map(k=>[k,euros(delMes(T,k))]);
   if(ult.filter(x=>x[1]).length>1){const mm=Math.max(...ult.map(x=>x[1])),w=el('div','cols');for(const[k,v]of ult){const d=el('div'),b=el('i');b.style.height=Math.max(0,v/mm*70)+'%';d.append(el('span','',v?Math.round(v)+' €':''),b,el('span','',MES[+k.slice(5)-1].slice(0,3)));w.append(d)}o.push(el('h2','','Últimos meses'),w)}
   if(cargado)o.push(el('h2','','Metas de ahorro'),...metas.map(m=>{const b=el('button','br meta'),ya=m.llevas>=m.objetivo,pm=alMes(m,hoy());b.type='button';
@@ -619,12 +641,12 @@ $('fplan').onsubmit=async e=>{
 };
 function abrirLimites(){
   const h=habitual(T,hoy().slice(0,7),hoy().slice(0,7)+'-31')||{},g=porCategoria(delMes(T,hoy().slice(0,7))),L=cfg.limites||{},peso=c=>(L[c]?1e6:0)+(h[c]||0)+(g[c]||0);
-  $('lfilas').replaceChildren(...cats().sort((a,b)=>peso(b)-peso(a)).map(c=>{const l=el('label','lf'),i=el('input');i.inputMode='decimal';i.dataset.c=c;i.value=L[c]?String(L[c]).replace('.',','):'';i.placeholder='Sin límite';const n=el('span','',c);if(h[c])n.append(el('small','','Lo normal: '+eur(h[c])));l.append(n,i);return l}));
-  $('l-err').hidden=true;$('dlim').showModal();$('dlim').scrollTop=0;
+  $('lfilas').replaceChildren(...cats().sort((a,b)=>peso(b)-peso(a)).map(c=>{const l=el('label','lf'),i=el('input');i.inputMode='decimal';i.dataset.c=c;i.value=L[c]?String(L[c]).replace('.',','):'';i.placeholder='—';const n=el('span','',c);if(h[c])n.append(el('small','','Lo normal: '+eur(h[c])));l.append(n,i);return l}));
+  sumaLim();$('l-err').hidden=true;$('dlim').showModal();$('dlim').scrollTop=0;
 }
 $('lform').onsubmit=async e=>{
-  e.preventDefault();const L={};for(const i of $('lfilas').querySelectorAll('input')){const n=num(i.value);if(i.value.trim()&&!(n>0)){$('l-err').textContent=`El límite de ${i.dataset.c} no es una cantidad.`;$('l-err').hidden=false;return i.focus()}if(n)L[i.dataset.c]=n}
-  $('l-ok').disabled=true;try{if(!conectado())await entrar();await cambiar(x=>{x.ajustes={...x.ajustes,limites:L}});$('dlim').close();toast('Límites guardados')}catch(x){$('l-err').textContent=msg(x);$('l-err').hidden=false}$('l-ok').disabled=false;
+  e.preventDefault();const L={};for(const i of $('lfilas').querySelectorAll('input')){const n=num(i.value);if(i.value.trim()&&!(n>0)){$('l-err').textContent=`Lo de ${i.dataset.c} no es una cantidad.`;$('l-err').hidden=false;return i.focus()}if(n)L[i.dataset.c]=n}
+  $('l-ok').disabled=true;try{if(!conectado())await entrar();await cambiar(x=>{x.ajustes={...x.ajustes,limites:L}});$('dlim').close();toast('Cantidades guardadas')}catch(x){$('l-err').textContent=msg(x);$('l-err').hidden=false}$('l-ok').disabled=false;
 };
 $('l-cerrar').onclick=()=>$('dlim').close();
 let metaVer=null;
