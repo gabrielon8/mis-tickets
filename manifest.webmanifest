@@ -1,7 +1,7 @@
 {
   "id": "./", "name": "Mis tickets", "short_name": "Tickets", "lang": "es",
   "description": "Haz una foto del ticket y se guarda en tu Drive, ordenado.",
-  "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffd60a", "theme_color": "#ffd60a",
+  "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#89cff0", "theme_color": "#89cff0",
   "icons": [
     { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
