@@ -1,5 +1,5 @@
 // «Mis tickets»: abre sin conexión y recibe fotos desde «Compartir» en Android.
-const C = 'tickets-app-14', BASE = ['./', 'app.js', 'leer.js', 'cuentas.js', 'extracto.js', 'icono-192.png'];
+const C = 'tickets-app-15', BASE = ['./', 'app.js', 'leer.js', 'cuentas.js', 'extracto.js', 'icono-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   // Solo las copias viejas de esta app: en esta dirección hay otras webs con las suyas.

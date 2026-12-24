@@ -1,17 +1,16 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <title>Mis tickets</title>
-<meta name="theme-color" content="#c1e6f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#c1e6f9" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#c1e6f9">
 <meta name="description" content="Haz una foto del ticket y se guarda solo en tu Google Drive, ordenado por temática y fecha.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Mis tickets">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@88,500;88,800;100,400;100,600&family=DM+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1519);--ink:light-dark(#0e1b24,#eaf5fb);--soft:light-dark(#4a5a64,#9fb4c0);--line:light-dark(#d0dee6,#2a3c46);--field:light-dark(#c1e6f9,#12313f);--key:#c1e6f9;--bar:light-dark(#2683b5,#c1e6f9);--red:light-dark(#c8102e,#ff7a85);--paper:light-dark(#fbfeff,#16262f);--btn:light-dark(#0e1b24,#c1e6f9);--btnink:light-dark(#fff,#0e1b24)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000000);--ink:light-dark(#0e1b24,#eaf5fb);--soft:light-dark(#4a5a64,#9fb4c0);--line:light-dark(#d0dee6,#2a3c46);--field:light-dark(#c1e6f9,#12313f);--key:#c1e6f9;--bar:light-dark(#2683b5,#c1e6f9);--red:light-dark(#c8102e,#ff7a85);--paper:light-dark(#fbfeff,#111518);--btn:light-dark(#0e1b24,#c1e6f9);--btnink:light-dark(#fff,#0e1b24)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -37,7 +36,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .top .in{padding-top:26px}
 .head{display:flex;justify-content:space-between;align-items:start;gap:12px}
 .head button{flex:none;border-color:currentColor;padding:6px 14px}
-#aviso{background:var(--red);color:light-dark(#fff,#0d1519);padding:10px 18px;font-weight:600}
+#aviso{background:var(--red);color:light-dark(#fff,#000000);padding:10px 18px;font-weight:600}
 .slot{height:14px;border-radius:7px;background:#0e1b24;margin:24px auto 0;max-width:470px}
 .tk{position:relative;background:var(--paper);padding:22px 20px 34px;font-family:"DM Mono",ui-monospace,monospace;font-size:15px;
  --z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;-webkit-mask:var(--z);mask:var(--z)}
@@ -89,8 +88,9 @@ details#plan{margin-top:30px;border-block:1.5px solid var(--line);padding:12px 0
 .med{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:15.5px;font-weight:600}.pp .med b{font-size:25px}.med .soft{font-weight:400}.pp>.main{display:block;margin:0 auto 18px}
 .pp details>:not(summary){margin:0 12px 10px}
 .pf{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;width:calc(100% - 24px);padding:9px 0;border-top:1.5px solid var(--ink);font-size:15.5px;overflow-wrap:anywhere}.pf span:last-child{font-family:"DM Mono",monospace}.pf:focus-visible{outline:3px solid var(--red)}
-/* En modo oscuro la cabecera sigue siendo azul claro; la hoja de apuntar, oscura. */
-.top{color-scheme:light;color:var(--ink)}@media (prefers-color-scheme:dark){.top #maq{color-scheme:dark;color:var(--ink)}}
+/* La app va siempre en negro (data-theme="dark"); la cabecera, en azul claro. */
+dialog{border-top:3px solid var(--key)}
+.top{color-scheme:light;color:var(--ink)}.top #maq{color-scheme:dark;color:var(--ink)}
 .aros{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin:14px 0}.aro{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:14px 8px;border:1.5px solid var(--line);border-radius:8px;font-size:15px}.aro:focus-visible{outline:3px solid var(--red)}
 .cir{position:relative;width:92px;margin-bottom:6px}.cir svg{display:block;width:100%}.cir circle{fill:none;stroke:var(--bar);stroke-width:10}.cir .pista{stroke:var(--line)}.cir .mal{stroke:var(--red)}.cir b{position:absolute;inset:0;display:grid;place-items:center;font:500 17px "DM Mono",monospace}.aro .nom{font-weight:600;font-size:16px}
 .aparta{font-size:19px}.aparta b{font:500 21px "DM Mono",monospace}.b-anual{--s:#b8452f;--c:light-dark(#f6dcc0,#55391f)}
