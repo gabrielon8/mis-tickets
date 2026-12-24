@@ -1,5 +1,5 @@
 import { CATS, norm, leerTexto } from './leer.js';
-import { leerGastos, esMismo, yaEstan, fijosQueTocan, fijosPendientes, consejos, habitual, delMes, porCategoria, limites, alMes, presupuesto, claseDe, deBloque, yaMovs } from './cuentas.js';
+import { leerGastos, esMismo, yaEstan, fijosQueTocan, fijosPendientes, consejos, habitual, delMes, porCategoria, limites, alMes, presupuesto, trozos, claseDe, deBloque, yaMovs } from './cuentas.js';
 import { leerExtracto, leerLineas, leerCsv } from './extracto.js';
 
 const $=i=>document.getElementById(i), FOL='application/vnd.google-apps.folder';
@@ -496,17 +496,32 @@ const otroMes=(ym,n)=>{const[y,m]=ym.split('-').map(Number);return iso(new Date(
 const nMes=ym=>MES[+ym.slice(5)-1]+' '+ym.slice(0,4);
 /* ---------- el panel del cuaderno ---------- */
 const abiertos=new Set();
+const svg=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const pct=x=>x>0&&x<.01?'<1 %':Math.round(x*100)+' %';
+/** Círculo que se llena con lo que se va del ingreso; en el centro, lo que queda. */
+function circulo(P,tr){
+  const w=el('div','circ'),R=86,L=2*Math.PI*R,s=svg('svg',{viewBox:'0 0 200 200',role:'img'}),nom={fijo:'Gastos fijos',variable:'Gastos variables',ahorro:'Ahorros',inversion:'Inversiones'},vis=tr.filter(t=>t.parte>0),usado=vis.reduce((a,t)=>a+t.parte,0);
+  s.setAttribute('aria-label',(P.hay?`Restante: ${eur(P.resta)} de ${eur(P.total.ingreso)}. `:'')+vis.map(t=>`${nom[t.clase]}: ${eur(P.total[t.clase])}`).join(', '));
+  s.append(svg('circle',{cx:100,cy:100,r:R,class:'pista'}));
+  for(const t of vis){const g=vis.length>1||usado<.999?2.5:0,c=svg('circle',{cx:100,cy:100,r:R,class:'b-'+t.clase,'stroke-dasharray':`${Math.max(1.5,t.parte*L-g)} ${L}`,'stroke-dashoffset':-t.desde*L,transform:'rotate(-90 100 100)'}),n=svg('title',{});n.textContent=`${nom[t.clase]}: ${eur(P.total[t.clase])} (${pct(t.parte)})`;c.append(n);s.append(c)}
+  const m=el('div','med');
+  if(P.hay)m.append(el('span','',P.resta<0?'Te has pasado':'Restante'),el('b',P.resta<0?'bad':'',eur(Math.abs(P.resta))),el('span','soft','de '+eur(P.total.ingreso)));
+  else m.append(el('span','','Llevas'),el('b','',eur(P.total.fijo+P.total.variable+P.total.ahorro+P.total.inversion)),el('span','soft','falta tu ingreso'));
+  w.append(s,m);return w;
+}
 function panel(ym){
-  const P=presupuesto(T,movs,ym,cfg.ingreso),caja=el('div','pp');
+  const P=presupuesto(T,movs,ym,cfg.ingreso),caja=el('div','pp'),tr=trozos(P);
+  caja.append(circulo(P,tr));
+  if(!P.hay){const b=el('button','main','Poner lo que gano');b.type='button';b.onclick=()=>abrirMov(null,'ingreso');caja.append(b)}
   for(const[k,n]of[['ingreso','Ingresos'],['fijo','Gastos fijos'],['variable','Gastos variables'],['ahorro','Ahorros'],['inversion','Inversiones']]){
     const d=el('details','b-'+k),s=el('summary'),l=[...P.listas[k]].sort((a,b)=>a.fecha.localeCompare(b.fecha));
-    s.append(el('span','',n+(k==='ingreso'&&P.previsto?' (previstos)':'')),el('b','',eur(P.total[k])));d.append(s);d.open=abiertos.has(k);d.ontoggle=()=>abiertos[d.open?'add':'delete'](k);
+    s.append(el('span','',n+(k==='ingreso'&&P.previsto?' (previstos)':'')),el('b','',eur(P.total[k])));const z=tr.find(t=>t.clase===k);if(z){const q=el('span','lleno'),i=el('i');i.style.width=z.parte*100+'%';q.append(i);s.append(q,el('small','',P.hay?pct(P.total[k]>0?P.total[k]/P.total.ingreso:0):''))}d.append(s);d.open=abiertos.has(k);d.ontoggle=()=>abiertos[d.open?'add':'delete'](k);
     for(const x of l){const b=el('button','pf');b.type='button';b.append(el('span','',x.fecha.slice(8)+'/'+x.fecha.slice(5,7)),el('span','',x.concepto||x.producto),el('span','',eur(x.total)));b.onclick=()=>CLASE[k]?abrirMov(x):abrir(x);d.append(b)}
     if(!l.length)d.append(el('p','soft','Nada apuntado este mes.'));
     if(CLASE[k]){const b=el('button','',`Añadir ${CLASE[k].toLowerCase()}`);b.type='button';b.onclick=()=>abrirMov(null,k);d.append(b)}
     caja.append(d);
   }
-  const r=el('p','resta'+(P.hay&&P.resta<0?' bad':''));r.append(el('span','','Restante'),el('b','',P.hay?eur(P.resta):'Falta el ingreso'));caja.append(r);return caja;
+  return caja;
 }
 let movVer=null;
 function abrirMov(m,clase){
@@ -550,7 +565,7 @@ function pintaGastos(){
   const ult=Array.from({length:6},(_,i)=>otroMes(ym,i-5)).map(k=>[k,euros(delMes(T,k))]);
   if(ult.filter(x=>x[1]).length>1){const mm=Math.max(...ult.map(x=>x[1])),w=el('div','cols');for(const[k,v]of ult){const d=el('div'),b=el('i');b.style.height=Math.max(0,v/mm*70)+'%';d.append(el('span','',v?Math.round(v)+' €':''),b,el('span','',MES[+k.slice(5)-1].slice(0,3)));w.append(d)}o.push(el('h2','','Últimos meses'),w)}
   if(cargado)o.push(el('h2','','Metas de ahorro'),...metas.map(m=>{const b=el('button','br meta'),ya=m.llevas>=m.objetivo,pm=alMes(m,hoy());b.type='button';
-    b.append(el('span','nom',m.nombre),el('b','',`${eur(m.llevas)} de ${eur(m.objetivo)}`),barra(m.llevas/m.objetivo),el('span','soft',ya?'¡Conseguida!':pm?`Aparta ${eur(pm)} al mes para llegar el ${fe(m.fecha)}`:`Te faltan ${eur(m.objetivo-m.llevas)}`));b.onclick=()=>abrirMeta(m);return b}),
+    b.append(el('span','nom',m.nombre),el('b','',`${eur(m.llevas)} de ${eur(m.objetivo)}`),barra(m.llevas/m.objetivo),el('span','soft',ya?'¡Conseguida!':pm&&m.fecha.slice(0,7)===hoy().slice(0,7)?`Te faltan ${eur(pm)} antes del ${fe(m.fecha)}`:pm?`Aparta ${eur(pm)} al mes para llegar el ${fe(m.fecha)}`:`Te faltan ${eur(m.objetivo-m.llevas)}`));b.onclick=()=>abrirMeta(m);return b}),
     ...(metas.length?[]:[el('p','soft','Por ejemplo, 600 € para las vacaciones.')]),bt('Nueva meta',()=>abrirMeta()));
   const fj=T.filter(t=>t.fijo);
   if(fj.length)o.push(el('h2','','Se apuntan solos'),el('p','soft',`${eur(euros(fj))} cada mes.`),...fj.map(t=>fila(t,t.categoria,'Día '+ +t.fecha.slice(8))));

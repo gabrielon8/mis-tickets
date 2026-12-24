@@ -1,5 +1,5 @@
 // «Mis tickets»: abre sin conexión y recibe fotos desde «Compartir» en Android.
-const C = 'tickets-app-7', BASE = ['./', 'app.js', 'leer.js', 'cuentas.js', 'extracto.js', 'icono-192.png'];
+const C = 'tickets-app-8', BASE = ['./', 'app.js', 'leer.js', 'cuentas.js', 'extracto.js', 'icono-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

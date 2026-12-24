@@ -121,6 +121,14 @@ export function presupuesto(T, movs, ym, plan = 0) {
   if (previsto) total.ingreso = plan;
   return { listas: b, total, previsto, hay: total.ingreso > 0, resta: r2(total.ingreso - total.fijo - total.variable - total.ahorro - total.inversion) };
 }
+/**
+ * Trozos del círculo, de 0 a 1. La vuelta entera es lo que se gana; si se gasta más, o no hay ingreso, es la suma de todo.
+ * Lo que se ha sacado de ahorros (negativo) no ocupa sitio.
+ */
+export function trozos(P) {
+  const k = ['fijo', 'variable', 'ahorro', 'inversion'], v = k.map(c => Math.max(0, P.total[c])), suma = v.reduce((a, b) => a + b, 0), todo = Math.max(P.hay ? P.total.ingreso : 0, suma);
+  let desde = 0; return k.map((clase, i) => { const parte = todo ? v[i] / todo : 0, t = { clase, parte, desde }; desde += parte; return t; });
+}
 /** Ingresos, ahorros e inversiones que ya están: mismo tipo e importe, a 5 días como mucho. */
 export function yaMovs(nuevos, guardados) {
   const libres = [...guardados];

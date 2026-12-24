@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presupuesto, claseDe, yaMovs, esFijo, deBloque } from '../cuentas.js';
+import { presupuesto, claseDe, yaMovs, esFijo, deBloque, trozos } from '../cuentas.js';
 test('panel del cuaderno', () => {
   const T = [['Vivienda', 700], ['Ropa y calzado', 60], ['Otros', 30, 'fijo'], ['Suministros y recibos', 50, 'variable']].map(([categoria, total, bloque]) => ({ producto: 'x', categoria, total, fecha: '2026-12-02', ...(bloque ? { bloque } : {}) }));
   const M = [['ingreso', 1800], ['ahorro', 200], ['inversion', 100], ['ingreso', 999, '2026-11-01']].map(([clase, total, fecha = '2026-12-01']) => ({ clase, total, fecha }));
@@ -17,4 +17,9 @@ test('tipo escrito y repetidos', () => {
 test('cuadros del cuaderno', () => {
   const f = (...a) => Object.values(deBloque(...a)).join('/');
   assert.deepEqual([f('INGRESOS'), f('ahorro'), f('Inversiones'), f('Gastos fijos', 'Ingreso comunidad'), f('variable'), f(null, 'Nómina'), f(null, 'Pan')], ['ingreso/', 'ahorro/', 'inversion/', '/fijo', '/variable', 'ingreso/', '/']);
+});
+test('círculo', () => {
+  const f = (hay, ingreso, fijo, variable, ahorro = 0) => trozos({ hay, total: { ingreso, fijo, variable, ahorro, inversion: 0 } }).map(t => [t.parte, t.desde]);
+  assert.deepEqual(f(true, 1000, 500, 250), [[.5, 0], [.25, .5], [0, .75], [0, .75]]);
+  assert.deepEqual(f(true, 100, 150, 50)[0], [.75, 0]); assert.deepEqual(f(false, 0, 0, 2)[1], [1, 0]); assert.deepEqual(f(false, 0, 0, 0, -5)[2], [0, 0]);
 });
