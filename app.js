@@ -500,7 +500,7 @@ const svg=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',
 const pct=x=>x>0&&x<.01?'<1 %':Math.round(x*100)+' %';
 /** Círculo que se llena con lo que se va del ingreso; en el centro, lo que queda. */
 function circulo(P,tr){
-  const w=el('div','circ'),R=86,L=2*Math.PI*R,s=svg('svg',{viewBox:'0 0 200 200',role:'img'}),nom={fijo:'Gastos fijos',variable:'Gastos variables',ahorro:'Ahorros',inversion:'Inversiones',anual:'Para gastos anuales'},vis=tr.filter(t=>t.parte>0),usado=vis.reduce((a,t)=>a+t.parte,0);
+  const w=el('div','circ'),R=86,L=2*Math.PI*R,s=svg('svg',{viewBox:'0 0 200 200',role:'img'}),nom={fijo:'Gastos fijos',variable:'Gastos variables',ahorro:'Ahorros',inversion:'Inversiones',anual:'Gastos anuales'},vis=P.hay?tr.filter(t=>t.parte>0):[],usado=vis.reduce((a,t)=>a+t.parte,0);
   s.setAttribute('aria-label',(P.hay?`Restante: ${eur(P.resta)} de ${eur(P.total.ingreso)}. `:'')+vis.map(t=>`${nom[t.clase]}: ${eur(P.total[t.clase])}`).join(', '));
   s.append(svg('circle',{cx:100,cy:100,r:R,class:'pista'}));
   for(const t of vis){const g=vis.length>1||usado<.999?2.5:0,c=svg('circle',{cx:100,cy:100,r:R,class:'b-'+t.clase,'stroke-dasharray':`${Math.max(1.5,t.parte*L-g)} ${L}`,'stroke-dashoffset':-t.desde*L,transform:'rotate(-90 100 100)'}),n=svg('title',{});n.textContent=`${nom[t.clase]}: ${eur(P.total[t.clase])} (${pct(t.parte)})`;c.append(n);s.append(c)}
@@ -513,9 +513,9 @@ function panel(ym){
   const P=presupuesto(T,movs,ym,cfg.ingreso,anuales),caja=el('div','pp'),tr=trozos(P);
   caja.append(circulo(P,tr));
   if(!P.hay){const b=el('button','main','Poner lo que gano');b.type='button';b.onclick=()=>abrirMov(null,'ingreso');caja.append(b)}
-  for(const[k,n]of[['ingreso','Ingresos'],['fijo','Gastos fijos'],['variable','Gastos variables'],['ahorro','Ahorros'],['inversion','Inversiones'],['anual','Para gastos anuales']]){
+  for(const[k,n]of[['ingreso','Ingresos'],['fijo','Gastos fijos'],['variable','Gastos variables'],['ahorro','Ahorros'],['inversion','Inversiones'],['anual','Gastos anuales']]){
     const d=el('details','b-'+k),s=el('summary'),l=[...P.listas[k]].sort((a,b)=>String(a.fecha||a.proximo).localeCompare(b.fecha||b.proximo));
-    s.append(el('span','',n+(k==='ingreso'&&P.previsto?' (previstos)':'')),el('b','',eur(P.total[k])));const z=tr.find(t=>t.clase===k);if(z){const q=el('span','lleno'),i=el('i');i.style.width=z.parte*100+'%';q.append(i);s.append(q,el('small','',P.hay?pct(P.total[k]>0?P.total[k]/P.total.ingreso:0):''))}d.append(s);d.open=abiertos.has(k);d.ontoggle=()=>abiertos[d.open?'add':'delete'](k);
+    s.append(el('span','',n+(k==='ingreso'&&P.previsto?' (previstos)':'')),el('b','',eur(P.total[k])));const z=P.hay&&tr.find(t=>t.clase===k);if(z){const q=el('span','lleno'),i=el('i');i.style.width=z.parte*100+'%';q.append(i);s.append(q,el('small','',P.hay?pct(P.total[k]>0?P.total[k]/P.total.ingreso:0):''))}d.append(s);d.open=abiertos.has(k);d.ontoggle=()=>abiertos[d.open?'add':'delete'](k);
     for(const x of l){const b=el('button','pf');b.type='button';const f=x.fecha||x.proximo;b.append(el('span','',f.slice(8)+'/'+f.slice(5,7)),el('span','',x.concepto||x.producto||x.nombre),el('span','',eur(x.total)));b.onclick=()=>k==='anual'?abrirAnual(anuales.find(a=>a.id===x.id)):CLASE[k]?abrirMov(x):abrir(x);d.append(b)}
     if(!l.length)d.append(el('p','soft',k==='anual'?'Seguros, impuestos, ITV… Lo que pagas de golpe, repartido en meses.':'Nada apuntado este mes.'));
     if(k==='anual'){const b=el('button','','Añadir gasto anual');b.type='button';b.onclick=()=>abrirAnual();d.append(b)}
