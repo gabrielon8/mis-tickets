@@ -13,7 +13,8 @@ test('conceptos', () => {
 });
 test('banco con cabecera, importe con signo y saldo', () => {
   const f = leerCsv('Cuenta;ES12 3456\n\nF. Operación;F. Valor;Concepto;Importe;Saldo\n05/12/2026;06/12/2026;COMPRA TARJ. 5402XXXXXXXX1234 MERCADONA ALCALA;-45,30;1.200,00\n04/12/2026;04/12/2026;NOMINA EMPRESA;1.800,00;1.245,30\n03/12/2026;03/12/2026;REINTEGRO CAJERO 4B;-50,00;-554,70\n02/12/2026;02/12/2026;"TRASPASO A CUENTA AHORRO; JUAN";-200,00;1\n');
-  assert.deepEqual(corto(leerExtracto(f, H)), ['2026-12-05|Mercadona|45.3|Alimentación|', '2026-12-04|Nomina empresa|1800|Otros|ingreso', '2026-12-03|Reintegro cajero 4b|50|Otros|no', '2026-12-02|Traspaso a cuenta ahorro; juan|200|Otros|no']);
+  assert.deepEqual(corto(leerExtracto(f, H)), ['2026-12-05|Mercadona|45.3|Alimentación|', '2026-12-04|Nomina empresa|1800|Otros|ingreso', '2026-12-03|Reintegro cajero 4b|50|Otros|no', '2026-12-02|Traspaso a cuenta ahorro; juan|200|Otros|']);
+  assert.deepEqual(leerExtracto(f, H).map(x => x.clase), ['', 'ingreso', '', 'ahorro']);
 });
 test('cargo y abono en columnas, fechas de Excel', () => {
   assert.deepEqual(corto(leerExtracto([['Fecha', 'Descripción', 'Cargo', 'Abono'], [46361, 'NETFLIX.COM', 12.99, ''], [46361, 'BIZUM DE ANA', '', 10]], H)), ['2026-12-05|Netflix.com|12.99|Suscripciones|', '2026-12-05|Bizum de ana|10|Otros|ingreso']);

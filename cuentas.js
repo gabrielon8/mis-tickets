@@ -99,6 +99,28 @@ export function fijosQueTocan(tickets, saltados, hoy) {
 /** Lo que aún se cobrará este mes de los gastos fijos. */
 export const fijosPendientes = (tickets, hoy) => r2(tickets.reduce((s, t) => { const ym = hoy.slice(0, 7); return s + (t.fijo && t.fijoDesde < ym && (t.moneda || 'EUR') === 'EUR' && enMes(ym, +t.fecha.slice(8)) > hoy ? t.total || 0 : 0); }, 0));
 
+/** Lo que no es un gasto, si la frase lo deja claro: «nómina 1800», «ahorro 100», «inversión 50». */
+export function claseDe(texto) {
+  const s = norm(texto);
+  return /^(nomina|sueldo|ingresos?|cobro|cobrado|paga extra|me han (pagado|dado))\b/.test(s) ? 'ingreso' : /^(ahorros?|ahorrado|hucha)\b/.test(s) ? 'ahorro' : /^(inversion(es)?|invertido|plan de pensiones|fondo (indexado|de inversion))\b/.test(s) ? 'inversion' : '';
+}
+const FIJAS = new Set(['Vivienda', 'Suministros y recibos', 'Suscripciones', 'Seguros e impuestos']);
+/** Fijo o variable: manda dónde lo apuntó en el cuaderno; si no, que se repita; si no, la categoría. */
+export const esFijo = t => t.bloque ? t.bloque === 'fijo' : !!(t.fijo || t.de || FIJAS.has(t.categoria));
+/** El panel del cuaderno: ingresos, fijos, variables, ahorros, inversiones y lo que resta. */
+export function presupuesto(T, movs, ym, plan = 0) {
+  const g = delMes(T, ym), de = c => movs.filter(m => m.clase === c && m.fecha.startsWith(ym)), sum = l => r2(l.reduce((s, x) => s + (x.total || 0), 0));
+  const b = { ingreso: de('ingreso'), fijo: g.filter(esFijo), variable: g.filter(t => !esFijo(t)), ahorro: de('ahorro'), inversion: de('inversion') };
+  const total = Object.fromEntries(Object.entries(b).map(([k, l]) => [k, sum(l)])), previsto = !b.ingreso.length && plan > 0;
+  if (previsto) total.ingreso = plan;
+  return { listas: b, total, previsto, hay: total.ingreso > 0, resta: r2(total.ingreso - total.fijo - total.variable - total.ahorro - total.inversion) };
+}
+/** Ingresos, ahorros e inversiones que ya están: mismo tipo e importe, a 5 días como mucho. */
+export function yaMovs(nuevos, guardados) {
+  const libres = [...guardados];
+  return nuevos.map(n => { const i = libres.findIndex(g => g.clase === n.clase && g.total === n.total && separa(g.fecha, n.fecha) <= 5); return i < 0 ? null : libres.splice(i, 1)[0]; });
+}
+
 /** Cómo van los límites del mes, los más apurados primero. */
 export function limites(T, lim, ym) {
   const c = porCategoria(delMes(T, ym));

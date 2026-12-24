@@ -37,14 +37,16 @@ export function limpiaConcepto(s) {
 /** Movimientos que no son un gasto nuevo: se enseñan sin marcar y con el motivo. */
 function motivo(c) {
   if (/cajero|reintegro|disposicion|retirada (de )?efectivo|sacar dinero/.test(c)) return 'Sacaste efectivo. Apunta en qué lo gastas, no esto.';
-  if (/traspaso|entre (mis|tus) cuentas|cuenta (de )?ahorro|aportacion|hucha/.test(c)) return 'Es dinero que mueves entre tus cuentas.';
+  if (/traspaso|entre (mis|tus) cuentas/.test(c)) return 'Es dinero que mueves entre tus cuentas.';
   if (/liquidacion.{0,15}tarj|(pago|cargo|recibo|adeudo) (mensual )?(de )?(la |su )?tarjeta (de )?credito|extracto tarjeta/.test(c)) return 'Es el recibo de la tarjeta: cuenta otra vez lo ya comprado.';
   return '';
 }
 const mov = (fecha, concepto, imp, hoy, previos) => {
-  const producto = limpiaConcepto(concepto), c = categoria(producto, previos), m = imp < 0 ? motivo(norm(concepto)) : '';
+  const producto = limpiaConcepto(concepto), c = categoria(producto, previos), n = norm(concepto);
+  const clase = imp > 0 ? 'ingreso' : /hucha|cuenta (de )?ahorro/.test(n) ? 'ahorro' : /plan(es)? de pensiones|fondos? (de inversion|indexado)|broker|trade republic|myinvestor|indexa capital|degiro/.test(n) ? 'inversion' : '';
+  const m = imp > 0 ? (/traspaso|entre (mis|tus) cuentas|hucha|cuenta (de )?ahorro/.test(n) ? 'Es dinero que mueves entre tus cuentas.' : '') : clase ? '' : motivo(n);
   // Si se reconoce la tienda, basta su nombre: «Mercadona alcala henares» es «Mercadona».
-  return { producto: c.tienda || producto, tienda: c.tienda || '', categoria: c.cat, fecha, total: Math.abs(imp), ingreso: imp > 0, motivo: m };
+  return { producto: c.tienda || producto, tienda: c.tienda || '', categoria: c.cat, fecha, total: Math.abs(imp), ingreso: imp > 0, clase, motivo: m };
 };
 
 /** filas: lista de listas de celdas. Devuelve los movimientos, o [] si no encuentra las columnas. */
@@ -79,7 +81,7 @@ export function leerExtracto(filas, hoy, previos = []) {
   }
   // Los extractos de tarjeta ponen las compras en positivo.
   const sinSigno = ci >= 0 && out.length && out.every(x => x.imp > 0) && !out.some(x => /nomina|transferencia recibida|abono/.test(norm(x.todo)));
-  return out.map(x => { const r = mov(x.fecha, x.t, sinSigno ? -x.imp : x.imp, hoy, previos); if (!r.ingreso) r.motivo ||= motivo(norm(x.todo)); return r; });
+  return out.map(x => { const r = mov(x.fecha, x.t, sinSigno ? -x.imp : x.imp, hoy, previos); if (!r.clase) r.motivo ||= motivo(norm(x.todo)); return r; });
 }
 
 /** Líneas de texto de un PDF: fecha al principio, concepto, importe y a veces saldo. */

@@ -81,6 +81,11 @@ details#plan{margin-top:30px;border-block:1.5px solid var(--line);padding:12px 0
 .meta{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:13px 0}.meta .nom{font-weight:600;overflow-wrap:anywhere}.meta:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .lf{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;padding:6px 0;border-bottom:1.5px solid var(--line);font-size:16px}.lf small{display:block;font-weight:400;color:var(--soft);font-size:14px}.lf input{margin:0}
 #botones{gap:10px}#cfilas details{margin-top:14px}
+.pp details{border-bottom:1.5px solid var(--bg);background:var(--c)}.pp summary,.resta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;min-height:48px;list-style:none;font-size:17px}.pp summary::-webkit-details-marker{display:none}
+.pp summary span:before{content:"›";display:inline-block;width:12px;margin-right:6px;text-align:center}.pp details[open] summary span:before{transform:rotate(90deg)}.pp b{font:500 17px "DM Mono",monospace;white-space:nowrap}
+.pp details>:not(summary){margin:0 12px 10px}.resta{border:2px solid var(--ink);font-weight:700;margin-top:6px}.resta b{font-weight:500}
+.pf{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;width:calc(100% - 24px);padding:9px 0;border-top:1.5px solid var(--ink);font-size:15.5px;overflow-wrap:anywhere}.pf span:last-child{font-family:"DM Mono",monospace}.pf:focus-visible{outline:3px solid var(--red)}
+.b-ingreso{--c:light-dark(#f3c9c2,#56302b)}.b-fijo{--c:light-dark(#f1e2a6,#4b4118)}.b-variable{--c:light-dark(#d3e2c3,#33432a)}.b-ahorro{--c:light-dark(#c5dfe2,#24434a)}.b-inversion{--c:light-dark(#dccfe6,#41324e)}.pp .soft{color:var(--ink)}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0)}
 nav a{padding:15px 2px;text-align:center;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 nav a[aria-current]{background:var(--key);color:#16140a}
@@ -160,6 +165,7 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
 <dialog id="dcuad" aria-labelledby="ctit"><form id="cform" novalidate>
  <h2 id="ctit">Tu cuaderno</h2><p id="cres"></p><p class="bad" id="caviso" hidden></p>
  <div id="cfilas"></div><p class="bad" id="cerr" role="alert" hidden></p>
+ <p class="soft" id="csuma"></p>
  <div class="row pie"><button class="main" id="cok">Apuntar</button><button type="button" id="ccerrar">Cerrar</button></div>
 </form></dialog>
 
@@ -167,6 +173,15 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
  <h2 id="ltit">Límites por categoría</h2><p class="soft">Lo máximo que quieres gastar al mes. Rellena solo las que quieras vigilar.</p>
  <div id="lfilas"></div><p class="bad" id="l-err" role="alert" hidden></p>
  <div class="row pie"><button class="main" id="l-ok">Guardar límites</button><button type="button" id="l-cerrar">Cerrar</button></div>
+</form></dialog>
+
+<dialog id="dmov" aria-labelledby="vtit"><form id="vform">
+ <h2 id="vtit"></h2>
+ <label>Tipo<select id="v-clase"><option value="ingreso">Ingreso</option><option value="ahorro">Ahorro</option><option value="inversion">Inversión</option></select></label>
+ <label>Concepto<input id="v-concepto"></label>
+ <div class="two"><label>Importe<input id="v-total" inputmode="decimal" placeholder="0,00"></label><label>Fecha<input id="v-fecha" type="date"></label></div>
+ <p class="bad" id="v-err" role="alert" hidden></p>
+ <div class="row"><button class="main" id="v-ok">Guardar</button><button type="button" id="v-cerrar">Cerrar</button><button type="button" class="red" id="v-borrar">Borrar</button></div>
 </form></dialog>
 
 <dialog id="dmeta" aria-labelledby="mtit"><form id="mform">
