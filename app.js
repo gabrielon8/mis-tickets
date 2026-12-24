@@ -27,7 +27,7 @@ const msg=e=>e?.propio?e.message:e instanceof TypeError?'No hay conexión. Compr
 
 /* ---------- entrar con Google ---------- */
 // ID de cliente de OAuth de Google, propio de esta app (no es secreto).
-const CLIENTE='';
+const CLIENTE='820360698071-rsud3rt2lpte0m0nj5u3cl9985c19frg.apps.googleusercontent.com';
 const PROPIO='https://www.googleapis.com/auth/drive.file',TODO='https://www.googleapis.com/auth/drive';
 let tk=ls.get('sesion');
 const conectado=()=>!!tk&&tk.fin>Date.now(), amplio=()=>conectado()&&tk.ambitos.split(' ').includes(TODO);
