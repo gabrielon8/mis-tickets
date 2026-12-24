@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mis tickets</title>
-<meta name="description" content="Haz una foto del ticket y se guarda solo en tu Google Drive, ordenado por año, trimestre, mes y categoría.">
+<meta name="description" content="Haz una foto del ticket y se guarda solo en tu Google Drive, ordenado por temática y fecha.">
 <meta name="theme-color" content="#ffd60a">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Mis tickets">
@@ -200,6 +200,7 @@ dialog form,dialog .f{padding:20px 18px 26px;display:grid;gap:14px}
  <p class="soft">Abre la carpeta en Drive, copia su enlace y pégalo aquí. Si lo dejas vacío, se usa una carpeta llamada «Tickets y facturas».</p>
  <p id="a-cuenta" style="overflow-wrap:anywhere"></p>
  <p id="a-actual"></p>
+ <label>Cómo ordenar las carpetas<select id="a-orden"><option value="tema">Temática y fecha (Ropa › 2026 › 12 Diciembre)</option><option value="fecha">Fecha y temática (2026 › 4.º trimestre › 12 Diciembre › Ropa)</option></select></label>
  <label class="check"><input type="checkbox" id="a-revisar">Enseñarme siempre los datos antes de guardar</label>
  <label>Lector inteligente: clave de Gemini<input id="a-clave" type="password" autocomplete="off" placeholder="Pega aquí la clave"></label>
  <p class="soft">Con ella, la app entiende cualquier foto, también la del producto sin ticket y tu cuaderno escrito a mano. Se crea en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con «Crear clave de API». Las fotos se envían a Gemini, de Google, para leerlas. La clave se guarda solo en este dispositivo: ponla también en tu otro móvil. Sin clave, los tickets se leen con el lector de texto de Drive, que acierta menos.</p>

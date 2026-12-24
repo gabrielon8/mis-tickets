@@ -1,6 +1,6 @@
 # Mis tickets
 
-App web para casa: se hace una foto de un ticket o factura y se guarda en Google Drive por año, trimestre, mes y categoría.
+App web para casa: se hace una foto de un ticket o factura y se guarda en Google Drive por temática y fecha (o por fecha y temática, en Ajustes).
 También se apuntan gastos escribiéndolos («Mercadona 45,30») o con una foto del cuaderno de gastos.
 Con buscador, garantías, devoluciones y resumen de gastos. Funciona en iPhone y Android desde el navegador.
 

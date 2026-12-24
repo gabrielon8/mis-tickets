@@ -20,7 +20,9 @@ const dias=s=>{const f=a=>{const[y,m,d]=a.split('-').map(Number);return Date.UTC
 const eur=(n,m='EUR')=>{if(n==null)return'';try{return n.toLocaleString('es-ES',{style:'currency',currency:m,useGrouping:'always'})}catch{return n.toFixed(2).replace('.',',')+' '+m}};
 const num=v=>{if(typeof v==='number')return isFinite(v)?v:null;let s=String(v??'').replace(/[^\d,.-]/g,'');if(!/\d/.test(s))return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:null};
 const cero=v=>Math.max(0,Math.min(600,Math.round(+v)||0));
-const rutaTxt=(f,c)=>{const m=+f.slice(5,7);return[f.slice(0,4),Math.ceil(m/3)+'.º trimestre',p2(m)+' '+MES[m-1],c].filter(Boolean).join(' › ')};
+/** Cómo se ordenan las carpetas: «tema» (Electrodomésticos › 2026 › 12 Diciembre) o «fecha» (2026 › 4.º trimestre › 12 Diciembre › Electrodomésticos). */
+const orden_=()=>cfg.orden==='fecha'?'fecha':'tema';
+const rutaTxt=(f,c)=>{const m=+f.slice(5,7);if(orden_()==='tema')return[c,f.slice(0,4),p2(m)+' '+MES[m-1]].filter(Boolean).join(' › ');return[f.slice(0,4),Math.ceil(m/3)+'.º trimestre',p2(m)+' '+MES[m-1],c].filter(Boolean).join(' › ')};
 let tt;const toast=(s,mas='')=>{$('toast').textContent=s+mas;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
 const avisoFijo=s=>{$('aviso').textContent=s;$('aviso').hidden=!s};
 const fallo=(s,code)=>Object.assign(new Error(s),{propio:true,code});
@@ -83,10 +85,31 @@ async function raiz(){
 }
 async function destino(f,cat){
   const y=f.slice(0,4),m=+f.slice(5,7),t=Math.ceil(m/3);
-  const a=await carpeta(await raiz(),y,s=>new RegExp('\\b'+y+'\\b').test(s));
+  const tema=orden_()==='tema',a=await carpeta(tema?await carpeta(await raiz(),cat):await raiz(),y,s=>new RegExp('\\b'+y+'\\b').test(s)),mes=p=>carpeta(p,p2(m)+' '+MES[m-1],s=>s.includes(norm(MES[m-1])));
+  if(tema)return mes(a);
   const b=await carpeta(a,t+'.º trimestre',s=>/trim/.test(s)&&(s.includes(ORD[t-1])||new RegExp('(^|\\D)'+t+'(\\D|$)').test(s))||new RegExp('^'+t+'t$|^t'+t+'$').test(s));
-  const c=await carpeta(b,p2(m)+' '+MES[m-1],s=>s.includes(norm(MES[m-1])));
-  return carpeta(c,cat);
+  return carpeta(await mes(b),cat);
+}
+/** Pone un archivo en su carpeta: devuelve lo que hay que añadir a la petición. */
+async function traslado(id,dest){const p=(await api('/files/'+id+'?fields=parents')).parents||[];return p.includes(dest)?'':'&addParents='+dest+(p.length?'&removeParents='+p.join(','):'')}
+/** Lleva a su sitio los tickets guardados con el otro orden. Si se corta, sigue la próxima vez. No borra ninguna carpeta. */
+let colocando=false;
+async function recolocar(){
+  const mal=()=>T.filter(t=>t.archivos.length&&(t.orden||'fecha')!==orden_());
+  if(colocando||!conectado()||cfg.carpetaId&&!amplio()||!mal().length)return;
+  colocando=true;const l=mal(),o=orden_();let hechos=[],n=0;
+  const apunta=async()=>{const h=hechos;hechos=[];if(h.length)await cambiar(x=>{for(const[t,dest]of h){const y=x.tickets.find(y=>y.id===t.id);if(y&&y.fecha===t.fecha&&y.categoria===t.categoria){y.orden=o;y.carpeta=dest}}})};
+  try{
+    for(const t of l){
+      if(orden_()!==o)break;
+      avisoFijo(`Ordenando tus tickets en Drive: ${++n} de ${l.length}…`);const dest=await destino(t.fecha,t.categoria);
+      // Si borraste el archivo en Drive, no hay nada que mover.
+      for(const f of t.archivos)try{const q=await traslado(f.id,dest);if(q)await api('/files/'+f.id+'?fields=id'+q,J('PATCH',{}))}catch(e){if(e.status!==404)throw e}
+      hechos.push([t,dest]);if(hechos.length>=20)await apunta();
+    }
+    await apunta();avisoFijo('');toast(n===1?'Un ticket ordenado en Drive':`${n} tickets ordenados en Drive`);
+  }catch(e){await apunta().catch(()=>{});avisoFijo(e.code==='login'?'':'No se han podido ordenar todos los tickets. Se seguirá al volver a abrir la app. '+msg(e))}
+  colocando=false;
 }
 const limpio=s=>String(s).replace(/[\\/:*?"<>|\n\r]+/g,' ').replace(/\s+/g,' ').trim();
 const titulo=(d,i,n,ext)=>limpio([d.producto,d.tienda,d.fecha,d.total!=null?eur(d.total,d.moneda).replace(/\s/g,' '):''].filter(Boolean).join(' - ')).slice(0,170)+(n>1?` (${i+1} de ${n})`:'')+'.'+ext;
@@ -119,7 +142,7 @@ async function apuntarFijos(){
 }
 async function sincronizar(){
   if(!conectado())return;
-  try{const p=turno.then(leerIndice);turno=p.catch(()=>{});poner(await p);avisoFijo('');await apuntarFijos()}catch(e){if(e.code!=='login')avisoFijo('No se ha podido actualizar la lista. '+msg(e))}
+  try{const p=turno.then(leerIndice);turno=p.catch(()=>{});poner(await p);avisoFijo('');await apuntarFijos();recolocar()}catch(e){if(e.code!=='login')avisoFijo('No se ha podido actualizar la lista. '+msg(e))}
 }
 
 /* ---------- fotos y PDF ---------- */
@@ -361,7 +384,7 @@ async function guardar(it){
     try{await subir(meta,it.subir[i])}catch(e){if(e.status!==409)throw e}
     it.ids.push({id:it.gid[i],ext});
   }
-  const {duda,...t}=d;Object.assign(t,{id:it.id,archivos:it.ids,carpeta:dest,creado:new Date().toISOString()});
+  const {duda,...t}=d;Object.assign(t,{id:it.id,archivos:it.ids,carpeta:dest,orden:orden_(),creado:new Date().toISOString()});
   // Si ya estaba apuntado a mano, el ticket se une a ese gasto: no se cuenta dos veces.
   paso(it,'Apuntando en la lista…');await cambiar(x=>{const v=it.unir&&x.tickets.find(y=>y.id===it.unir);
     if(v)Object.assign(t,{id:v.id,creado:v.creado,notas:[v.notas,t.notas].filter(Boolean).join('\n'),...(v.fijo?{fijo:true,fijoDesde:v.fijoDesde}:{}),...(v.de?{de:v.de}:{})});
@@ -418,9 +441,9 @@ $('ficha').onsubmit=async e=>{
   $('dok').disabled=true;$('dok').textContent='Guardando…';
   try{
     if(!conectado()||cfg.carpetaId&&!amplio())await entrar();
-    const mover=rutaTxt(n.fecha,n.categoria)!==rutaTxt(d.fecha,d.categoria);if(mover&&n.archivos.length)n.carpeta=await destino(n.fecha,n.categoria);
+    const mover=(d.orden||'fecha')!==orden_()||rutaTxt(n.fecha,n.categoria)!==rutaTxt(d.fecha,d.categoria);if(mover&&n.archivos.length){n.carpeta=await destino(n.fecha,n.categoria);n.orden=orden_()}
     for(let i=0;i<n.archivos.length;i++){
-      const f=n.archivos[i];let q='';if(mover){const p=(await api('/files/'+f.id+'?fields=parents')).parents||[];if(!p.includes(n.carpeta))q='&addParents='+n.carpeta+(p.length?'&removeParents='+p.join(','):'')}
+      const f=n.archivos[i];const q=mover?await traslado(f.id,n.carpeta):'';
       await api('/files/'+f.id+'?fields=id'+q,J('PATCH',{name:titulo(n,i,n.archivos.length,f.ext),description:descr(n)}))}
     const{duda,...b}=n;await cambiar(x=>{x.tickets=x.tickets.map(t=>t.id===b.id?b:t);const o=x.tickets.find(t=>t.id===b.de)||x.tickets.find(t=>t.id===b.id);if(o)pon(o)});$('dficha').close();pinta();toast('Cambios guardados');
   }catch(x){$('dduda').textContent=msg(x);$('dduda').hidden=false;$('dficha').scrollTop=0;$('dok').disabled=false;$('dok').textContent='Guardar cambios'}
@@ -591,7 +614,7 @@ $('csv').onclick=async()=>{
 };
 
 /* ---------- ajustes ---------- */
-$('ajustes').onclick=()=>{$('a-carpeta').value=cfg.carpetaId?'https://drive.google.com/drive/folders/'+cfg.carpetaId:'';$('a-actual').textContent='Ahora se guarda en: '+(cfg.carpetaNombre||'Tickets y facturas');$('a-revisar').checked=!!cfg.revisar;$('a-clave').value=ls.get('clave')||'';$('a-salir').hidden=!conectado();$('a-cuenta').textContent=ls.get('cuenta')?'Cuenta de Google: '+ls.get('cuenta'):'';$('a-err').hidden=true;$('daj').showModal()};
+$('ajustes').onclick=()=>{$('a-carpeta').value=cfg.carpetaId?'https://drive.google.com/drive/folders/'+cfg.carpetaId:'';$('a-actual').textContent='Ahora se guarda en: '+(cfg.carpetaNombre||'Tickets y facturas');$('a-revisar').checked=!!cfg.revisar;$('a-orden').value=orden_();$('a-clave').value=ls.get('clave')||'';$('a-salir').hidden=!conectado();$('a-cuenta').textContent=ls.get('cuenta')?'Cuenta de Google: '+ls.get('cuenta'):'';$('a-err').hidden=true;$('daj').showModal()};
 $('a-cerrar').onclick=()=>$('daj').close();
 $('a-ok').onclick=async()=>{
   const v=$('a-carpeta').value.trim(),b=$('a-ok'),er=s=>{$('a-err').textContent=s;$('a-err').hidden=false};b.disabled=true;$('a-err').hidden=true;
@@ -602,7 +625,7 @@ $('a-ok').onclick=async()=>{
     if(k&&k!==ls.get('clave'))await gemini([{text:'Responde solo: ok'}],false,k);
     ls.set('clave',k||null);
     if(id){if(id===cfg.carpetaId)nom=cfg.carpetaNombre;else{const f=await api('/files/'+id+'?fields=name,mimeType,capabilities(canAddChildren)');if(f.mimeType!==FOL)throw fallo('Eso es un archivo, no una carpeta.');if(!f.capabilities?.canAddChildren)throw fallo('En esa carpeta no tienes permiso para guardar.');nom=f.name}}
-    await cambiar(x=>{x.ajustes={...x.ajustes,carpetaId:id,carpetaNombre:nom||'',revisar:$('a-revisar').checked}});ls.set('todo',id?true:null);hijos.clear();$('daj').close();toast('Ajustes guardados')}
+    await cambiar(x=>{x.ajustes={...x.ajustes,carpetaId:id,carpetaNombre:nom||'',revisar:$('a-revisar').checked,orden:$('a-orden').value}});ls.set('todo',id?true:null);hijos.clear();$('daj').close();toast('Ajustes guardados');recolocar()}
   catch(e){er(msg(e))}b.disabled=false;
 };
 $('a-salir').onclick=()=>{tk=null;
