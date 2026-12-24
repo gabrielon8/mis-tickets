@@ -104,6 +104,12 @@ export function claseDe(texto) {
   const s = norm(texto);
   return /^(nomina|sueldo|ingresos?|cobro|cobrado|paga extra|me han (pagado|dado))\b/.test(s) ? 'ingreso' : /^(ahorros?|ahorrado|hucha)\b/.test(s) ? 'ahorro' : /^(inversion(es)?|invertido|plan de pensiones|fondo (indexado|de inversion))\b/.test(s) ? 'inversion' : '';
 }
+/** El cuadro del cuaderno del que sale un apunte, lo diga como lo diga la IA («INGRESOS», «Gastos fijos»…). */
+export function deBloque(bloque, concepto) {
+  const b = norm(bloque || ''), clase = /ingreso/.test(b) ? 'ingreso' : /ahorro/.test(b) ? 'ahorro' : /inversion/.test(b) ? 'inversion' : '';
+  const g = /fijo/.test(b) ? 'fijo' : /variable/.test(b) ? 'variable' : '';
+  return { clase: clase || (g ? '' : claseDe(concepto || '')), bloque: g };
+}
 const FIJAS = new Set(['Vivienda', 'Suministros y recibos', 'Suscripciones', 'Seguros e impuestos']);
 /** Fijo o variable: manda dónde lo apuntó en el cuaderno; si no, que se repita; si no, la categoría. */
 export const esFijo = t => t.bloque ? t.bloque === 'fijo' : !!(t.fijo || t.de || FIJAS.has(t.categoria));

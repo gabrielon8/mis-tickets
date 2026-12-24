@@ -1,5 +1,5 @@
 import { CATS, norm, leerTexto } from './leer.js';
-import { leerGastos, esMismo, yaEstan, fijosQueTocan, fijosPendientes, consejos, habitual, delMes, porCategoria, limites, alMes, presupuesto, claseDe, yaMovs } from './cuentas.js';
+import { leerGastos, esMismo, yaEstan, fijosQueTocan, fijosPendientes, consejos, habitual, delMes, porCategoria, limites, alMes, presupuesto, claseDe, deBloque, yaMovs } from './cuentas.js';
 import { leerExtracto, leerLineas, leerCsv } from './extracto.js';
 
 const $=i=>document.getElementById(i), FOL='application/vnd.google-apps.folder';
@@ -253,7 +253,7 @@ No incluyas sumas, totales, saldos ni arrastres. No inventes nada: si dudas de u
 Responde solo con una lista JSON:
 [{"fecha":"AAAA-MM-DD o null","concepto":"corto y claro","importe":número,"bloque":"ingreso" si es dinero que entra (nómina, bizum recibido), "ahorro", "inversion", "fijo" o "variable" según el cuadro, o null si no hay cuadros y es un gasto, "categoria":"una de la lista","seguro":true o false}]
 Categorías: ${JSON.stringify(cats())}`}],true));
-    l=(Array.isArray(x)?x:[]).map(a=>({producto:limpio(String(a?.concepto??'')).slice(0,80)||'Gasto',total:num(a?.importe),fecha:okF(a?.fecha)&&a.fecha<=hoy()?a.fecha:hoy(),categoria:cats().find(c=>norm(c)===norm(a?.categoria))||'Otros',clase:CLASE[a?.bloque]?a.bloque:'',bloque:/^(fijo|variable)$/.test(a?.bloque)?a.bloque:'',dudoso:a?.seguro===false||!okF(a?.fecha)||a.fecha>hoy()}));
+    l=(Array.isArray(x)?x:[]).map(a=>({producto:limpio(String(a?.concepto??'')).slice(0,80)||'Gasto',total:num(a?.importe),fecha:okF(a?.fecha)&&a.fecha<=hoy()?a.fecha:hoy(),categoria:cats().find(c=>norm(c)===norm(a?.categoria))||'Otros',...deBloque(a?.bloque,a?.concepto),dudoso:a?.seguro===false||!okF(a?.fecha)||a.fecha>hoy()}));
   }else{
     let t='';for(const b of it.vista.slice(0,4))t+=await textoDrive(b)+'\n';
     l=leerGastos(t,hoy(),T).gastos.filter(g=>!/^(sub)?total|^suma|^saldo/i.test(g.producto)).map(g=>({...g,dudoso:true}));
