@@ -673,4 +673,10 @@ setInterval(pintaSesion,30000);
 addEventListener('beforeunload',e=>{if(cola.some(i=>!i.hecho))e.preventDefault()});
 // En iPhone el icono abre Safari: ahí la ventana de Google funciona siempre.
 if(!/iPhone|iPad|iPod/.test(navigator.userAgent)){const m=el('link');m.rel='manifest';m.href='manifest.webmanifest';document.head.append(m)}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Cuando hay versión nueva se recarga sola, salvo que haya algo a medias.
+if('serviceWorker'in navigator){
+  const sw=navigator.serviceWorker,habia=!!sw.controller;let nueva=false;
+  const recarga=()=>{if(nueva&&!cola.some(i=>!i.hecho)&&!document.querySelector('dialog[open]')&&!$('gasto').value.trim()&&!colocando){nueva=false;location.reload()}};
+  sw.addEventListener('controllerchange',()=>{if(habia){nueva=true;recarga()}});
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){recarga();r.update().catch(()=>{})}})).catch(()=>{});
+}
