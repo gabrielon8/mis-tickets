@@ -83,21 +83,85 @@ export function yaEstan(nuevos, guardados) {
 
 const enMes = (ym, dia) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${p2(Math.min(dia, new Date(y, m, 0).getDate()))}`; };
 const sigue = ym => { const [y, m] = ym.split('-').map(Number); return iso(new Date(y, m, 1)).slice(0, 7); };
-/** Gastos fijos que ya toca apuntar. El identificador sale del mes: dos móviles no lo apuntan dos veces. */
-export function fijosQueTocan(tickets, saltados, hoy) {
-  const ids = new Set([...tickets.map(t => t.id), ...(saltados || [])]), out = [];
-  for (const t of tickets) {
+const nombre = x => norm(x.producto || x.concepto || ''), NADA = new Set(['gasto', 'compra', 'recibo', 'vivienda', 'suscripcion', 'inversion', 'ahorro', 'ingreso']);
+const HUECAS = new Set(['recibo', 'recibos', 'pago', 'compra', 'cuota', 'mensual', 'mensualidad', 'factura', 'transferencia', 'adeudo', 'domiciliacion', 'tarjeta', 'plan', 'para', 'casa', 'periodica', 'aportacion', 'inversion', 'clientes', 'espana', 'diciembre', 'noviembre', 'octubre', 'septiembre', 'agosto', 'julio', 'junio', 'mayo', 'abril', 'marzo', 'febrero', 'enero']);
+/** El banco pone el nombre de la compañía donde tú pones «luz». */
+const RECIBOS = [/\bluz\b|electric|iberdrola|endesa|holaluz/, /\bagua\b|canal de isabel|aqualia|aguas de/, /\bgas\b|nedgia/, /internet|wifi|\bfibra\b|\bmovil\b|telefono|vodafone|movistar|orange|digi\b|masmovil|yoigo|pepephone|lowi/, /alquiler/, /hipoteca/, /comunidad/];
+/** ¿Es el recibo de otro mes de lo mismo? */
+export function mismaSerie(a, b) {
+  if ((a.clase || '') !== (b.clase || '')) return false;
+  const na = nombre(a), nb = nombre(b), igual = na === nb && !NADA.has(na);
+  if (igual || !a.clase && a.categoria !== b.categoria) return igual;
+  if (!(a.total > 0 && b.total > 0) || Math.max(a.total, b.total) > 2 * Math.min(a.total, b.total)) return false;
+  if (a.clase && a.total === b.total) return true;
+  const A = norm([na, a.tienda].join(' ')), B = norm([nb, b.tienda].join(' ')), pal = B.split(/[^a-z0-9]+/);
+  return A.split(/[^a-z0-9]+/).some(w => w.length > 3 && !/^\d+$/.test(w) && !HUECAS.has(w) && pal.includes(w)) || !a.clase && RECIBOS.some(r => r.test(A) && r.test(B));
+}
+const FIJAS_MES = new Set(['Vivienda', 'Suministros y recibos', 'Suscripciones']);
+/** Lo que se repite cada mes sin que lo pidas. Los seguros e impuestos no: suelen ser anuales y tienen su apartado. */
+export const seRepite = t => t.clase ? t.clase === 'inversion' && t.total > 0 : t.total > 0 && !t.anual && t.bloque !== 'variable' && t.categoria !== 'Seguros e impuestos' && !/\bibi\b/.test(nombre(t)) && (t.bloque === 'fijo' || FIJAS_MES.has(t.categoria));
+/** Dijiste que este no se repite. */
+const parado = t => !t.de && !t.fijo && (t.noFijo || t.fijo === false);
+
+/** Uno por mes desde que se marcó. Si cambias el importe de un mes, los siguientes salen con el nuevo. El identificador sale del mes: dos móviles no lo apuntan dos veces. */
+function delMesFijo(lista, saltados, hasta) {
+  const ids = new Set([...lista.map(t => t.id), ...(saltados || [])]), out = [];
+  for (const t of lista) {
     if (!t.fijo || !t.fijoDesde) continue;
+    const serie = lista.filter(x => (x.id === t.id || x.de === t.id) && x.total > 0).sort((a, b) => a.fecha.localeCompare(b.fecha));
     for (let ym = sigue(t.fijoDesde), i = 0; i < 60; ym = sigue(ym), i++) {
       const fecha = enMes(ym, +t.fecha.slice(8)), id = `${t.id}-${ym}`;
-      if (fecha > hoy) break;
-      if (!ids.has(id)) out.push({ ...t, id, de: t.id, fecha, fijo: false, fijoDesde: '', archivos: [], carpeta: '', articulos: [], numero: '', garantia: 0, devolucion: '', origen: 'fijo', creado: fecha + 'T12:00:00.000Z' });
+      if (fecha > hasta) break;
+      if (ids.has(id)) continue;
+      const total = serie.findLast(x => x.fecha.slice(0, 7) < ym)?.total ?? t.total, n = { ...t, id, de: t.id, fecha, total, fijo: false, fijoDesde: '', origen: 'fijo', creado: fecha + 'T12:00:00.000Z' };
+      out.push(t.clase ? n : { ...n, archivos: [], carpeta: '', articulos: [], numero: '', garantia: 0, devolucion: '' });
     }
   }
   return out;
 }
-/** Lo que aún se cobrará este mes de los gastos fijos. */
-export const fijosPendientes = (tickets, hoy) => r2(tickets.reduce((s, t) => { const ym = hoy.slice(0, 7); return s + (t.fijo && t.fijoDesde < ym && (t.moneda || 'EUR') === 'EUR' && enMes(ym, +t.fecha.slice(8)) > hoy ? t.total || 0 : 0); }, 0));
+/** Los que ya toca apuntar (gastos o movimientos). */
+export const fijosQueTocan = (lista, saltados, hoy) => delMesFijo(lista, saltados, hoy);
+/** Los que faltan por llegar este mes: se enseñan, pero aún no se guardan. */
+export const fijosPrevistos = (lista, saltados, hoy) => delMesFijo(lista, saltados, enMes(hoy.slice(0, 7), 31)).filter(t => t.fecha > hoy).map(t => ({ ...t, previsto: true }));
+
+/**
+ * Tras guardar algo: lo nuevo que es de cada mes se marca para que se repita, y si es el recibo real
+ * de un fijo que ya estaba apuntado solo, ocupa su sitio (aunque cambie el importe). Cambia x.
+ */
+export function ponerFijos(x, antes, hoy) {
+  const mes = hoy.slice(0, 7), previo = iso(new Date(+mes.slice(0, 4), +mes.slice(5) - 2, 1)).slice(0, 7), primera = !x.ajustes?.fijosAuto;
+  x.saltados = x.saltados || [];
+  for (const k of ['tickets', 'movs']) {
+    const nuevos = (Array.isArray(x[k]) ? x[k] : []).filter(t => t?.fecha && !t.de && !t.anual && t.origen !== 'fijo' && (primera || !antes.has(t.id))).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    for (const t of nuevos) {
+      const ym = t.fecha.slice(0, 7), L = x[k].filter(y => y !== t && y?.fecha);
+      if (t.fijo || parado(t)) continue;
+      if (!(t.total > 0)) continue;
+      let visto = false;
+      for (const s of L.filter(y => y.fijo && mismaSerie(t, y)).sort((a, b) => Math.abs(a.total - t.total) - Math.abs(b.total - t.total))) {
+        const sm = s.fecha.slice(0, 7), igual = nombre(s) === nombre(t);
+        if (ym < sm) { visto = true; break; }
+        if (ym === sm || L.some(y => y.de === s.id && y.origen !== 'fijo' && y.fecha.startsWith(ym))) { if (igual) { visto = true; break; } continue; }
+        visto = true;
+        if (antes.has(t.id)) break;
+        const id = `${s.id}-${ym}`, g = L.find(y => y.id === id);
+        // Con el mismo importe y fecha ya se te ha preguntado si era el mismo: si está aquí, es que no.
+        if (g && (g.archivos?.length || g.notas || !t.clase && esMismo(t, g))) break;
+        t.de = s.id; x.saltados.push(id); if (g) x[k] = x[k].filter(y => y !== g);
+        break;
+      }
+      if (visto || !seRepite(t) || ym < previo || L.some(y => parado(y) && mismaSerie(t, y))) continue;
+      t.fijo = true; t.fijoDesde = ym;
+    }
+  }
+  if (primera) x.ajustes = { ...x.ajustes, fijosAuto: 1 };
+}
+/** Al borrar el primero de una serie, los siguientes meses siguen: hereda el último. */
+export function borrarDe(lista, id) {
+  const t = lista.find(y => y.id === id), l = lista.filter(y => y.id !== id), h = t?.fijo && l.filter(y => y.de === id).sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+  if (h) { delete h.de; h.fijo = true; h.fijoDesde = h.fecha.slice(0, 7); for (const y of l) if (y.de === id) y.de = h.id; }
+  return l;
+}
 
 /** Lo que no es un gasto, si la frase lo deja claro: «nómina 1800», «ahorro 100», «inversión 50». */
 export function claseDe(texto) {
